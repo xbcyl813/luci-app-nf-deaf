@@ -21,8 +21,8 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_BIN) ./root/etc/init.d/nf-deaf $(1)/etc/init.d/nf-deaf
 	$(INSTALL_DIR) $(1)/etc/nf_deaf
 	$(INSTALL_CONF) ./root/etc/nf_deaf/payloads.list $(1)/etc/nf_deaf/payloads.list
-	$(INSTALL_DIR) $(1)/usr/bin
-	$(INSTALL_BIN) ./root/usr/bin/nf_deaf_apply.sh $(1)/usr/bin/nf_deaf_apply.sh
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) ./root/usr/libexec/nf_deaf_apply.sh $(1)/usr/libexec/nf_deaf_apply.sh
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/nf_deaf
 	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/nf_deaf/overview.js $(1)/www/luci-static/resources/view/nf_deaf/overview.js
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
