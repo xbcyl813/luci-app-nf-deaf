@@ -10,7 +10,7 @@ include $(INCLUDE_DIR)/package.mk
 define KernelPackage/nf-deaf
   SUBMENU:=Network Support
   TITLE:=Netfilter TCP packet injection and delay module
-  DEPENDS:=+kmod-ipt-core +kmod-nf-conntrack +kmod-ipv6
+  DEPENDS:=+kmod-ipt-core +kmod-nf-conntrack
   FILES:=$(PKG_BUILD_DIR)/nf_deaf.ko
   AUTOLOAD:=$(call AutoLoad,90,nf_deaf)
 endef
