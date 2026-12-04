@@ -5,8 +5,8 @@ msgstr ""
 msgid "NF-Deaf TCP Experiment Probe"
 msgstr "NF-Deaf TCP 实验探针"
 
-msgid "Experimental TCP packet injection/delay/header probe on selected WAN interface outbound TCP traffic. Leave WAN interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected WAN interface."
-msgstr "针对选定 WAN 接口出站 TCP 流量的实验性发包注入/延迟/包头扰动探针。目标 WAN 接口留空时不处理；目标 TCP 端口留空时匹配所选 WAN 接口的全部出站 TCP 端口。"
+msgid "Experimental TCP packet injection/delay/header probe on selected interface outbound TCP traffic. Leave target interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected interface."
+msgstr "针对选定接口出站 TCP 流量的实验性发包注入/延迟/包头扰动探针。目标接口留空时不处理；目标 TCP 端口留空时匹配所选接口的全部出站 TCP 端口。"
 
 msgid "Runtime Status"
 msgstr "运行状态"
@@ -44,8 +44,8 @@ msgstr "恢复安全基线参数"
 msgid "Apply Safe Baseline Defaults"
 msgstr "回填安全基线默认值"
 
-msgid "Baseline defaults filled. Click Save & Apply to write changes."
-msgstr "已回填安全基线默认值，请点击“保存并应用”生效。"
+msgid "Baseline defaults set in UCI. Click Save & Apply to apply."
+msgstr "已写入安全基线默认值到 UCI，请点击“保存并应用”生效。"
 
 msgid "Enable Plugin"
 msgstr "启用插件"
@@ -56,29 +56,29 @@ msgstr "建议起步 / 默认值：不勾选（0）。仅在勾选时下发规�
 msgid "Bitfield Working Mode"
 msgstr "位域工作模式"
 
-msgid "Suggested / Default: Original 0xdeaf mode (deaf_v1). Switch to 0xDEA fork mode only if using a 0xDEA kernel module."
-msgstr "建议起步 / 默认值：原版 0xdeaf 模式（deaf_v1）。仅在加载 0xDEA 改版内核模块时切换到 dea_fork 模式。"
+msgid "Suggested / Default: Fork 0xDEA mode (dea_fork, TTL 0-255). Switch to deaf_v1 only for legacy 0xdeaf compatibility."
+msgstr "建议起步 / 默认值：Fork 0xDEA 模式（dea_fork，TTL 0-255）。仅在需要兼容老版 0xdeaf 标记时切换到 deaf_v1。"
 
-msgid "Original 0xdeaf mode (deaf_v1, TTL 0-31) [Default]"
-msgstr "原版 0xdeaf 模式（deaf_v1，TTL 0-31）[默认]"
+msgid "Fork 0xDEA mode (dea_fork, TTL 0-255) [Default]"
+msgstr "Fork 0xDEA 模式（dea_fork，TTL 0-255）[默认]"
 
-msgid "Fork 0xDEA mode (dea_fork, TTL 0-255)"
-msgstr "Fork 0xDEA 模式（dea_fork，TTL 0-255）"
+msgid "Original 0xdeaf mode (deaf_v1, TTL 0-31)"
+msgstr "原版 0xdeaf 模式（deaf_v1，TTL 0-31）"
 
-msgid "Target WAN Interfaces"
-msgstr "目标 WAN 接口"
+msgid "Target Interfaces"
+msgstr "目标接口"
 
-msgid "Suggested / Default: Empty (Do not process). Select one or more WAN interfaces carrying outbound upstream TCP traffic."
-msgstr "建议起步 / 默认值：留空（不处理）。请选择实际承载公网上行 TCP 流量的 WAN 接口。"
+msgid "Suggested / Default: Empty (Do not process). Select target interfaces carrying outbound TCP traffic."
+msgstr "建议起步 / 默认值：留空（不处理）。请选择承载出站 TCP 流量的目标接口。"
 
 msgid "Target TCP Ports"
 msgstr "目标 TCP 端口"
 
-msgid "Suggested / Default: Empty (All TCP ports on selected WAN). Comma-separated ports, e.g. 443, 8443."
-msgstr "建议起步 / 默认值：留空（所选 WAN 接口全部 TCP 端口）。多个端口用逗号分隔，如 443, 8443。"
+msgid "Suggested / Default: Empty (All TCP ports on selected interfaces). Comma-separated ports, e.g. 443, 8443."
+msgstr "建议起步 / 默认值：留空（所选接口全部 TCP 端口）。多个端口用逗号分隔，如 443, 8443。"
 
 msgid "Leave empty for all TCP ports"
-msgstr "留空则匹配所选 WAN 接口全部 TCP 端口"
+msgstr "留空则匹配所选接口全部 TCP 端口"
 
 msgid "Minimum Packet Length (min_len)"
 msgstr "最小包长阈值（min_len）"
@@ -95,17 +95,17 @@ msgstr "建议起步 / 默认值：勾选（1）。通过 ct mark 让每条匹�
 msgid "TCP Flags Filter"
 msgstr "TCP 标志位过滤"
 
-msgid "Suggested / Default: SYN handshake only (syn)."
-msgstr "建议起步 / 默认值：仅 SYN 握手包（syn）。"
+msgid "Suggested / Default: All TCP packets (all), paired with min_len to skip handshake packets. Use syn only for SYN-specific experiments."
+msgstr "建议起步 / 默认值：全部 TCP 报文（all），配合 min_len 跳过握手包；仅在专门测试 SYN 建连阶段时选择 syn。"
 
-msgid "SYN handshake only (syn) [Default]"
-msgstr "仅 SYN 握手包（syn）[默认]"
+msgid "All TCP packets (all) [Default]"
+msgstr "全部 TCP 报文（all）[默认]"
 
 msgid "PSH payload packets (psh)"
 msgstr "PSH 载荷报文（psh）"
 
-msgid "All TCP packets (all)"
-msgstr "全部 TCP 报文（all）"
+msgid "SYN handshake only (syn)"
+msgstr "仅 SYN 握手包（syn）"
 
 msgid "Hook Chains"
 msgstr "作用链"
@@ -128,11 +128,17 @@ msgstr "载荷预设字典"
 msgid "Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable directly in /etc/nf_deaf/payloads.list."
 msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。可直接编辑 /etc/nf_deaf/payloads.list 维护字典。"
 
-msgid "HTTP speedtest header snippet [Priority Preset]"
-msgstr "HTTP 测速头片段 [优先预设]"
+msgid "Speedtest CN HTTP header snippet [Default for dea_fork]"
+msgstr "国内测速 HTTP 请求头片段 [dea_fork 默认]"
 
-msgid "Default FTP probe (USER ftpuser\\r\\n)"
-msgstr "默认 FTP 探测串（USER ftpuser\\r\\n）"
+msgid "Speedtest Cloudflare HTTP header snippet"
+msgstr "Cloudflare 测速 HTTP 请求头片段"
+
+msgid "Speedtest HTTP GET probe snippet"
+msgstr "测速 HTTP GET 探测片段"
+
+msgid "FTP probe (USER ftpuser\\r\\n) [Default for deaf_v1]"
+msgstr "FTP 探测串（USER ftpuser\\r\\n）[deaf_v1 默认]"
 
 msgid "Empty payload (Header-only baseline)"
 msgstr "空载荷（仅包头基线）"
@@ -182,8 +188,8 @@ msgstr "原包延迟 Tick 数（0-31）"
 msgid "Suggested / Default: 0 (Start at 0; small steps like 1-5 only if testing timing)."
 msgstr "建议起步 / 默认值：0（默认不延迟；测时序可从 1-5 小步尝试）。"
 
-msgid "Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)"
-msgstr "注入包 TTL（deaf_v1 为 0-31，dea_fork 为 0-255）"
+msgid "Injected Packet TTL (0-255 in dea_fork, 0-31 in deaf_v1)"
+msgstr "注入包 TTL（dea_fork 为 0-255，deaf_v1 为 0-31）"
 
 msgid "Suggested / Default: 0 (Inherit original TTL)."
 msgstr "建议起步 / 默认值：0（继承原包 TTL）。"
