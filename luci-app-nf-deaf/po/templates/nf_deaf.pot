@@ -196,3 +196,18 @@ msgstr ""
 
 msgid "Suggested / Default: HTTP speedtest header snippet. Keep within kernel module buffer limit."
 msgstr ""
+
+msgid "Bitfield Working Mode"
+msgstr ""
+
+msgid "Suggested / Default: Original 0xdeaf mode (deaf_v1). Switch to 0xDEA fork mode only if using a 0xDEA kernel module."
+msgstr ""
+
+msgid "Original 0xdeaf mode (deaf_v1, TTL 0-31) [Default]"
+msgstr ""
+
+msgid "Fork 0xDEA mode (dea_fork, TTL 0-255)"
+msgstr ""
+
+msgid "Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)"
+msgstr ""
