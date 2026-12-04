@@ -3,6 +3,7 @@
 #include "nf_deaf_compat.h"
 #include <linux/bitfield.h>
 #include <linux/debugfs.h>
+#include <linux/minmax.h>
 #include <linux/module.h>
 #include <linux/netfilter_ipv4.h>
 #include <linux/netfilter_ipv6.h>
@@ -19,8 +20,11 @@
 #define MARK_TTL	GENMASK(4, 0)
 
 #define NF_DEAF_TCP_DOFF	10
+#define NF_DEAF_MAX_TCP_HDR	(NF_DEAF_TCP_DOFF * 4)
 #define NF_DEAF_BUF_SIZE	SZ_2K
 #define NF_DEAF_BUF_DEFAULT	"USER ftpuser\r\n"
+#define NF_DEAF_MAX_PAYLOAD4	(NF_DEAF_BUF_SIZE - sizeof(struct iphdr) - NF_DEAF_MAX_TCP_HDR)
+#define NF_DEAF_MAX_PAYLOAD6	(NF_DEAF_BUF_SIZE - sizeof(struct ipv6hdr) - NF_DEAF_MAX_TCP_HDR)
 
 struct nf_deaf_skb_cb {
 	union {
@@ -61,15 +65,17 @@ static ssize_t
 nf_deaf_buf_write(struct file *file, const char __user *from, size_t count, loff_t *ppos)
 {
 	struct inode *inode = file->f_inode;
+	loff_t pos = 0;
 	ssize_t ret;
 
 	inode_lock(inode);
-	ret = simple_write_to_buffer(buf, NF_DEAF_BUF_SIZE, ppos, from, count);
+	ret = simple_write_to_buffer(buf, NF_DEAF_BUF_SIZE, &pos, from, count);
 	if (ret < 0)
 		goto out;
 
-	WRITE_ONCE(buf_size, *ppos);
-	inode->i_size = *ppos;
+	WRITE_ONCE(buf_size, (unsigned int)pos);
+	inode->i_size = pos;
+	*ppos = pos;
 out:
 	inode_unlock(inode);
 	return ret;
@@ -109,7 +115,8 @@ nf_deaf_tcp_init(struct tcphdr *th, const struct tcphdr *oth,
 	data = (void *)th + sizeof(*th);
 	data[0] = htons(0x1312);
 	data[9] = 0;
-	memcpy(data + NF_DEAF_TCP_DOFF, buf, payloadsize);
+	if (payloadsize)
+		memcpy(data + NF_DEAF_TCP_DOFF, buf, payloadsize);
 }
 
 static struct sk_buff *
@@ -121,12 +128,12 @@ nf_deaf_alloc_and_init_skb(const struct sk_buff *oskb, unsigned int l3hdrsize, u
 	if (unlikely(!skb_dst(oskb)))
 		return NULL;
 
-	skb = alloc_skb(LL_MAX_HEADER + l3hdrsize + NF_DEAF_TCP_DOFF * 4 + payloadsize + 32, GFP_ATOMIC);
+	skb = alloc_skb(LL_MAX_HEADER + l3hdrsize + NF_DEAF_MAX_TCP_HDR + payloadsize + 32, GFP_ATOMIC);
 	if (unlikely(!skb))
 		return NULL;
 
 	skb_reserve(skb, LL_MAX_HEADER);
-	__skb_put(skb, l3hdrsize + NF_DEAF_TCP_DOFF * 4 + payloadsize);
+	__skb_put(skb, l3hdrsize + NF_DEAF_MAX_TCP_HDR + payloadsize);
 	skb_copy_queue_mapping(skb, oskb);
 	dst = dst_clone(skb_dst(oskb));
 	skb->dev = dst->dev;
@@ -275,7 +282,7 @@ nf_deaf_xmit4(const struct sk_buff *oskb, const struct iphdr *oiph,
 	      const struct tcphdr *oth, const struct nf_hook_state *state)
 {
 	bool corrupt_checksum, corrupt_seq, corrupt_ackseq;
-	unsigned int tmp_buf_size = READ_ONCE(buf_size);
+	unsigned int tmp_buf_size = min_t(unsigned int, READ_ONCE(buf_size), NF_DEAF_MAX_PAYLOAD4);
 	struct sk_buff *skb;
 	struct iphdr *iph;
 	struct tcphdr *th;
@@ -298,15 +305,15 @@ nf_deaf_xmit4(const struct sk_buff *oskb, const struct iphdr *oiph,
 	*iph = *oiph;
 	iph->check = 0;
 	iph->ihl = 5;
-	iph->tot_len = htons(sizeof(*iph) + NF_DEAF_TCP_DOFF * 4 + tmp_buf_size);
+	iph->tot_len = htons(sizeof(*iph) + NF_DEAF_MAX_TCP_HDR + tmp_buf_size);
 	iph->ttl = ttl ?: iph->ttl;
 	iph->check = ip_fast_csum(iph, iph->ihl);
 
 	th = (void *)iph + sizeof(*iph);
 	nf_deaf_tcp_init(th, oth, corrupt_seq, corrupt_ackseq, tmp_buf_size);
 
-	th->check = tcp_v4_check(NF_DEAF_TCP_DOFF * 4 + tmp_buf_size, iph->saddr, iph->daddr,
-				 csum_partial(th, NF_DEAF_TCP_DOFF * 4 + tmp_buf_size, 0));
+	th->check = tcp_v4_check(NF_DEAF_MAX_TCP_HDR + tmp_buf_size, iph->saddr, iph->daddr,
+				 csum_partial(th, NF_DEAF_MAX_TCP_HDR + tmp_buf_size, 0));
 	th->check += corrupt_checksum;
 
 	return nf_deaf_send_generated_skb(skb, state, repeat);
@@ -317,7 +324,7 @@ nf_deaf_xmit6(const struct sk_buff *oskb, const struct ipv6hdr *oip6h,
 	      const struct tcphdr *oth, const struct nf_hook_state *state)
 {
 	bool corrupt_checksum, corrupt_seq, corrupt_ackseq;
-	unsigned int tmp_buf_size = READ_ONCE(buf_size);
+	unsigned int tmp_buf_size = min_t(unsigned int, READ_ONCE(buf_size), NF_DEAF_MAX_PAYLOAD6);
 	struct sk_buff *skb;
 	struct ipv6hdr *ip6h;
 	struct tcphdr *th;
@@ -338,13 +345,13 @@ nf_deaf_xmit6(const struct sk_buff *oskb, const struct ipv6hdr *oip6h,
 	IP6CB(skb)->flags = IP6CB(oskb)->flags;
 	ip6h = ipv6_hdr(skb);
 	*ip6h = *oip6h;
-	ip6h->payload_len = htons(NF_DEAF_TCP_DOFF * 4 + tmp_buf_size);
+	ip6h->payload_len = htons(NF_DEAF_MAX_TCP_HDR + tmp_buf_size);
 	ip6h->hop_limit = ttl ?: ip6h->hop_limit;
 
 	th = (void *)ip6h + sizeof(*ip6h);
 	nf_deaf_tcp_init(th, oth, corrupt_seq, corrupt_ackseq, tmp_buf_size);
-	th->check = csum_ipv6_magic(&ip6h->saddr, &ip6h->daddr, NF_DEAF_TCP_DOFF * 4 + tmp_buf_size,
-				    IPPROTO_TCP, csum_partial(th, NF_DEAF_TCP_DOFF * 4 + tmp_buf_size,
+	th->check = csum_ipv6_magic(&ip6h->saddr, &ip6h->daddr, NF_DEAF_MAX_TCP_HDR + tmp_buf_size,
+				    IPPROTO_TCP, csum_partial(th, NF_DEAF_MAX_TCP_HDR + tmp_buf_size,
 							      0));
 	th->check += corrupt_checksum;
 
