@@ -1,0 +1,12 @@
+# NF-Deaf 预设载荷字典（每行一条，支持 # 注释）
+# 格式：显示名称|载荷内容（支持 \r\n 等转义序列）
+HTTP 测速头片段|GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
+默认 FTP 探测|USER ftpuser\r\n
+空载荷基线|
+简短 PING|PING\r\n
+HTTP GET 片段|GET / HTTP/1.1\r\nHost: example.com\r\n\r\n
+HTTP HEAD 片段|HEAD / HTTP/1.1\r\nConnection: close\r\n\r\n
+SSH Banner|SSH-2.0-OpenSSH_8.9\r\n
+SMTP EHLO|EHLO localhost\r\n
+二进制短占位|\x16\x03\x01\x00\x05hello
+32位字母数字|a8K3mP9xQ2vL7nR4tY6wZ1cB5jH8gF0d
