@@ -244,10 +244,9 @@ apply_rules() {
 	fi
 
 	if [ "$once_per_conn_v" = "1" ]; then
-		rule_body="ct mark $ct_mark_val return
-		$match_cond ct mark set $ct_mark_val meta mark set $pkt_mark counter"
+		rule_body="ct mark $ct_mark_val return; $match_cond ct mark set $ct_mark_val meta mark set $pkt_mark counter;"
 	else
-		rule_body="$match_cond meta mark set $pkt_mark counter"
+		rule_body="$match_cond meta mark set $pkt_mark counter;"
 	fi
 
 	chain_defs=""
@@ -259,8 +258,9 @@ apply_rules() {
 			chain_defs="chain forward { type filter hook forward priority filter + 10; policy accept; $rule_body }"
 			;;
 		both|*)
-			chain_defs="chain output { type filter hook output priority filter + 10; policy accept; $rule_body }
-		chain forward { type filter hook forward priority filter + 10; policy accept; $rule_body }"
+			chain_defs=$(printf '%s\n\t%s' \
+				"chain output { type filter hook output priority filter + 10; policy accept; $rule_body }" \
+				"chain forward { type filter hook forward priority filter + 10; policy accept; $rule_body }")
 			;;
 	esac
 
