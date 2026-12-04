@@ -1,6 +1,6 @@
 #!/bin/sh
 # NF-Deaf rule & debugfs application script for OpenWrt (nftables / fw4)
-# Aligned with original LGA1150/nf_deaf (0xdeaf magic, bits 31..16)
+# Supports switching between original 0xdeaf bitfield and 0xDEA fork bitfield
 
 NFT_TABLE="nf_deaf_tbl"
 DEBUGFS_DIR="/sys/kernel/debug/nf_deaf"
@@ -141,6 +141,25 @@ build_flag_expr() {
 	esac
 }
 
+calc_mark_hex() {
+	mode="$1"
+	repeat_v="$2"
+	delay_v="$3"
+	ttl_v="$4"
+	wr_seq_v="$5"
+	wr_ackseq_v="$6"
+	wr_chksum_v="$7"
+
+	if [ "$mode" = "dea_fork" ]; then
+		# 0xDEA00000 | wr_ackseq(18) | wr_seq(17) | wr_chksum(16) | repeat(15..13) | delay(12..8) | ttl(7..0)
+		val=$(( 0xDEA00000 + (wr_ackseq_v << 18) + (wr_seq_v << 17) + (wr_chksum_v << 16) + (repeat_v << 13) + (delay_v << 8) + ttl_v ))
+	else
+		# 0xdeaf0000 | wr_ackseq(15) | wr_seq(14) | wr_chksum(13) | repeat(12..10) | delay(9..5) | ttl(4..0)
+		val=$(( 0xdeaf0000 + (wr_ackseq_v << 15) + (wr_seq_v << 14) + (wr_chksum_v << 13) + (repeat_v << 10) + (delay_v << 5) + ttl_v ))
+	fi
+	printf "0x%x" "$val"
+}
+
 apply_rules() {
 	config_load nf_deaf
 
@@ -154,6 +173,9 @@ apply_rules() {
 		log_msg "NF-Deaf disabled; cleaned rules and unloaded module"
 		return 0
 	fi
+
+	config_get bitfield_mode main bitfield_mode "deaf_v1"
+	[ "$bitfield_mode" = "dea_fork" ] || bitfield_mode="deaf_v1"
 
 	config_get target_ifaces main target_ifaces ""
 	config_get target_ports main target_ports ""
@@ -169,7 +191,6 @@ apply_rules() {
 	config_get wr_ackseq_raw main wr_ackseq "0"
 	config_get wr_chksum_raw main wr_chksum "0"
 
-	# Empty target_ifaces = do not process (never widen to all interfaces)
 	l3_devs=$(resolve_l3_devices "$target_ifaces")
 	if [ -z "$l3_devs" ]; then
 		unload_module
@@ -183,7 +204,11 @@ apply_rules() {
 	once_per_conn_v=$(bool_to_01 "$once_per_conn_raw")
 	repeat_v=$(clamp_int "$repeat_raw" 0 7 0)
 	delay_v=$(clamp_int "$delay_raw" 0 31 0)
-	ttl_v=$(clamp_int "$ttl_raw" 0 31 0)
+	if [ "$bitfield_mode" = "dea_fork" ]; then
+		ttl_v=$(clamp_int "$ttl_raw" 0 255 0)
+	else
+		ttl_v=$(clamp_int "$ttl_raw" 0 31 0)
+	fi
 	wr_seq_v=$(bool_to_01 "$wr_seq_raw")
 	wr_ackseq_v=$(bool_to_01 "$wr_ackseq_raw")
 	wr_chksum_v=$(bool_to_01 "$wr_chksum_raw")
@@ -211,12 +236,17 @@ apply_rules() {
 	[ -n "$len_expr" ] && match_cond="$match_cond $len_expr"
 	[ -n "$flag_expr" ] && match_cond="$match_cond $flag_expr"
 
-	# High 16 bits = 0xdeaf (0xdeaf0000); optional once-per-connection guard via ct mark
-	ct_mark_val="0xdeaf0001"
-	if [ "$once_per_conn_v" = "1" ]; then
-		rule_stmt="ct mark $ct_mark_val return $match_cond ct mark set $ct_mark_val meta mark set (meta mark & 0x0000ffff) | 0xdeaf0000 counter"
+	pkt_mark=$(calc_mark_hex "$bitfield_mode" "$repeat_v" "$delay_v" "$ttl_v" "$wr_seq_v" "$wr_ackseq_v" "$wr_chksum_v")
+	if [ "$bitfield_mode" = "dea_fork" ]; then
+		ct_mark_val="0xDEA00001"
 	else
-		rule_stmt="$match_cond meta mark set (meta mark & 0x0000ffff) | 0xdeaf0000 counter"
+		ct_mark_val="0xdeaf0001"
+	fi
+
+	if [ "$once_per_conn_v" = "1" ]; then
+		rule_stmt="ct mark $ct_mark_val return $match_cond ct mark set $ct_mark_val meta mark set $pkt_mark counter"
+	else
+		rule_stmt="$match_cond meta mark set $pkt_mark counter"
 	fi
 
 	chain_defs=""
@@ -240,7 +270,7 @@ table inet $NFT_TABLE {
 EOF
 
 	if [ $? -eq 0 ]; then
-		log_msg "Applied NF-Deaf rules on devs=[$l3_devs] ports=[${target_ports:-ALL}] min_len=[$min_len_v] once=[$once_per_conn_v]"
+		log_msg "Applied NF-Deaf rules mode=[$bitfield_mode] mark=[$pkt_mark] devs=[$l3_devs] ports=[${target_ports:-ALL}] min_len=[$min_len_v] once=[$once_per_conn_v]"
 	else
 		log_msg "Failed applying nftables rules for $NFT_TABLE"
 		return 1
