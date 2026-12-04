@@ -1,9 +1,11 @@
 #!/bin/sh
 # NF-Deaf rule & debugfs application script for OpenWrt (nftables / fw4)
-# Supports switching between original 0xdeaf bitfield and 0xDEA fork bitfield
+# Supports both dea_fork (0xDEA..., default) and deaf_v1 (0xdeaf..., compatibility)
 
 NFT_TABLE="nf_deaf_tbl"
 DEBUGFS_DIR="/sys/kernel/debug/nf_deaf"
+CT_MARK_DONE="0x00000001"
+CT_MARK_MASK="0x00000001"
 
 log_msg() {
 	logger -t "nf_deaf" "$1"
@@ -59,30 +61,23 @@ bool_to_01() {
 	esac
 }
 
-write_debugfs_params() {
-	repeat_v="$1"
-	delay_v="$2"
-	ttl_v="$3"
-	wr_seq_v="$4"
-	wr_ackseq_v="$5"
-	wr_chksum_v="$6"
-	payload_v="$7"
+write_debugfs_buf() {
+	payload_v="$1"
 
 	[ -d "$DEBUGFS_DIR" ] || {
 		log_msg "Debugfs directory $DEBUGFS_DIR not found"
 		return 1
 	}
 
-	[ -w "$DEBUGFS_DIR/repeat" ] && printf "%s\n" "$repeat_v" > "$DEBUGFS_DIR/repeat" 2>/dev/null || true
-	[ -w "$DEBUGFS_DIR/delay" ] && printf "%s\n" "$delay_v" > "$DEBUGFS_DIR/delay" 2>/dev/null || true
-	[ -w "$DEBUGFS_DIR/ttl" ] && printf "%s\n" "$ttl_v" > "$DEBUGFS_DIR/ttl" 2>/dev/null || true
-	[ -w "$DEBUGFS_DIR/wr_seq" ] && printf "%s\n" "$wr_seq_v" > "$DEBUGFS_DIR/wr_seq" 2>/dev/null || true
-	[ -w "$DEBUGFS_DIR/wr_ackseq" ] && printf "%s\n" "$wr_ackseq_v" > "$DEBUGFS_DIR/wr_ackseq" 2>/dev/null || true
-	[ -w "$DEBUGFS_DIR/wr_chksum" ] && printf "%s\n" "$wr_chksum_v" > "$DEBUGFS_DIR/wr_chksum" 2>/dev/null || true
-
 	if [ -w "$DEBUGFS_DIR/buf" ]; then
 		decoded_payload=$(printf "%b" "$payload_v" 2>/dev/null || printf "%s" "$payload_v")
-		printf "%s" "$decoded_payload" > "$DEBUGFS_DIR/buf" 2>/dev/null || log_msg "Failed writing payload to $DEBUGFS_DIR/buf"
+		printf "%s" "$decoded_payload" > "$DEBUGFS_DIR/buf" 2>/dev/null || {
+			log_msg "Failed writing payload to $DEBUGFS_DIR/buf"
+			return 1
+		}
+	else
+		log_msg "Debugfs buf $DEBUGFS_DIR/buf is not writable"
+		return 1
 	fi
 	return 0
 }
@@ -150,12 +145,12 @@ calc_mark_hex() {
 	wr_ackseq_v="$6"
 	wr_chksum_v="$7"
 
-	if [ "$mode" = "dea_fork" ]; then
-		# 0xDEA00000 | wr_ackseq(18) | wr_seq(17) | wr_chksum(16) | repeat(15..13) | delay(12..8) | ttl(7..0)
-		val=$(( 0xDEA00000 + (wr_ackseq_v << 18) + (wr_seq_v << 17) + (wr_chksum_v << 16) + (repeat_v << 13) + (delay_v << 8) + ttl_v ))
-	else
+	if [ "$mode" = "deaf_v1" ]; then
 		# 0xdeaf0000 | wr_ackseq(15) | wr_seq(14) | wr_chksum(13) | repeat(12..10) | delay(9..5) | ttl(4..0)
 		val=$(( 0xdeaf0000 + (wr_ackseq_v << 15) + (wr_seq_v << 14) + (wr_chksum_v << 13) + (repeat_v << 10) + (delay_v << 5) + ttl_v ))
+	else
+		# 0xDEA00000 | wr_ackseq(18) | wr_seq(17) | wr_chksum(16) | repeat(15..13) | delay(12..8) | ttl(7..0)
+		val=$(( 0xDEA00000 + (wr_ackseq_v << 18) + (wr_seq_v << 17) + (wr_chksum_v << 16) + (repeat_v << 13) + (delay_v << 8) + ttl_v ))
 	fi
 	printf "0x%x" "$val"
 }
@@ -174,14 +169,14 @@ apply_rules() {
 		return 0
 	fi
 
-	config_get bitfield_mode main bitfield_mode "deaf_v1"
-	[ "$bitfield_mode" = "dea_fork" ] || bitfield_mode="deaf_v1"
+	config_get bitfield_mode main bitfield_mode "dea_fork"
+	[ "$bitfield_mode" = "deaf_v1" ] || bitfield_mode="dea_fork"
 
 	config_get target_ifaces main target_ifaces ""
 	config_get target_ports main target_ports ""
 	config_get min_len_raw main min_len "120"
 	config_get once_per_conn_raw main once_per_conn "1"
-	config_get tcp_flags main tcp_flags "syn"
+	config_get tcp_flags main tcp_flags "all"
 	config_get hook_chains main hook_chains "both"
 	config_get payload main payload 'GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n'
 	config_get repeat_raw main repeat "0"
@@ -194,7 +189,7 @@ apply_rules() {
 	l3_devs=$(resolve_l3_devices "$target_ifaces")
 	if [ -z "$l3_devs" ]; then
 		unload_module
-		log_msg "No target WAN interface configured; skipping rule creation"
+		log_msg "No target interface configured; skipping rule creation"
 		return 0
 	fi
 
@@ -204,16 +199,16 @@ apply_rules() {
 	once_per_conn_v=$(bool_to_01 "$once_per_conn_raw")
 	repeat_v=$(clamp_int "$repeat_raw" 0 7 0)
 	delay_v=$(clamp_int "$delay_raw" 0 31 0)
-	if [ "$bitfield_mode" = "dea_fork" ]; then
-		ttl_v=$(clamp_int "$ttl_raw" 0 255 0)
-	else
+	if [ "$bitfield_mode" = "deaf_v1" ]; then
 		ttl_v=$(clamp_int "$ttl_raw" 0 31 0)
+	else
+		ttl_v=$(clamp_int "$ttl_raw" 0 255 0)
 	fi
 	wr_seq_v=$(bool_to_01 "$wr_seq_raw")
 	wr_ackseq_v=$(bool_to_01 "$wr_ackseq_raw")
 	wr_chksum_v=$(bool_to_01 "$wr_chksum_raw")
 
-	write_debugfs_params "$repeat_v" "$delay_v" "$ttl_v" "$wr_seq_v" "$wr_ackseq_v" "$wr_chksum_v" "$payload"
+	write_debugfs_buf "$payload" || true
 
 	dev_list=""
 	for d in $l3_devs; do
@@ -237,14 +232,9 @@ apply_rules() {
 	[ -n "$flag_expr" ] && match_cond="$match_cond $flag_expr"
 
 	pkt_mark=$(calc_mark_hex "$bitfield_mode" "$repeat_v" "$delay_v" "$ttl_v" "$wr_seq_v" "$wr_ackseq_v" "$wr_chksum_v")
-	if [ "$bitfield_mode" = "dea_fork" ]; then
-		ct_mark_val="0xDEA00001"
-	else
-		ct_mark_val="0xdeaf0001"
-	fi
 
 	if [ "$once_per_conn_v" = "1" ]; then
-		rule_body="ct mark $ct_mark_val return; $match_cond ct mark set $ct_mark_val meta mark set $pkt_mark counter;"
+		rule_body="ct mark & $CT_MARK_MASK == $CT_MARK_DONE return; $match_cond ct mark set ct mark | $CT_MARK_DONE meta mark set $pkt_mark counter;"
 	else
 		rule_body="$match_cond meta mark set $pkt_mark counter;"
 	fi
@@ -271,7 +261,7 @@ table inet $NFT_TABLE {
 EOF
 
 	if [ $? -eq 0 ]; then
-		log_msg "Applied NF-Deaf rules mode=[$bitfield_mode] mark=[$pkt_mark] devs=[$l3_devs] ports=[${target_ports:-ALL}] min_len=[$min_len_v] once=[$once_per_conn_v]"
+		log_msg "Applied NF-Deaf rules mode=[$bitfield_mode] mark=[$pkt_mark] ct_mark=[$CT_MARK_DONE] devs=[$l3_devs] ports=[${target_ports:-ALL}] min_len=[$min_len_v] flags=[$tcp_flags] once=[$once_per_conn_v]"
 	else
 		log_msg "Failed applying nftables rules for $NFT_TABLE"
 		return 1
