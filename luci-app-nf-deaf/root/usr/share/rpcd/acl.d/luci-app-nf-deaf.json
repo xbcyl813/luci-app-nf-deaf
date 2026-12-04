@@ -1,14 +1,16 @@
 {
 	"luci-app-nf-deaf": {
-		"description": "Grant UCI and module status access for luci-app-nf-deaf",
+		"description": "Grant UCI and runtime status access for luci-app-nf-deaf",
 		"read": {
-			"uci": [ "nf-deaf" ],
+			"uci": [ "nf_deaf" ],
 			"file": {
-				"/sys/module/nf_deaf": [ "stat" ]
+				"/proc/modules": [ "read" ],
+				"/usr/sbin/nft": [ "exec" ],
+				"/bin/sh": [ "exec" ]
 			}
 		},
 		"write": {
-			"uci": [ "nf-deaf" ]
+			"uci": [ "nf_deaf" ]
 		}
 	}
 }
