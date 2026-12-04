@@ -105,6 +105,23 @@ function parsePayloadList(rawText) {
 	return parsed.length > 0 ? parsed : null;
 }
 
+function getFormFlagValue(section, optionName, sectionId, fallbackUciVal) {
+	const opt = section.getOption(optionName);
+	if (opt) {
+		const uiEl = opt.getUIElement(sectionId);
+		if (uiEl && typeof uiEl.getValue === 'function') {
+			const v = uiEl.getValue();
+			if (typeof v === 'boolean') {
+				return v ? '1' : '0';
+			}
+			if (v !== undefined && v !== null && String(v) !== '') {
+				return String(v) === '1' || String(v).toLowerCase() === 'true' ? '1' : '0';
+			}
+		}
+	}
+	return fallbackUciVal === '1' ? '1' : '0';
+}
+
 return view.extend({
 	load: function () {
 		return Promise.all([
@@ -139,12 +156,12 @@ return view.extend({
 			}
 		]);
 
-		let m, s, o;
+		let m, s, o, paramSection;
 
 		m = new form.Map(
 			'nf_deaf',
 			_('NF-Deaf TCP Experiment Probe'),
-			_('Experimental TCP packet injection/delay/header probe on selected interface outbound TCP traffic. Leave target interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected interface.')
+			_('Experimental TCP packet injection/delay/header probe on selected interface outbound TCP traffic. Leave target interface empty to do nothing; leave excluded ports empty to exclude no ports.')
 		);
 
 		s = m.section(form.TypedSection, 'nf_deaf', _('Runtime Status'));
@@ -176,6 +193,7 @@ return view.extend({
 		};
 
 		s = m.section(form.TypedSection, 'nf_deaf', _('Matching & Packet Parameters'));
+		paramSection = s;
 		s.anonymous = true;
 		s.addremove = false;
 
@@ -186,6 +204,8 @@ return view.extend({
 			const defVal = activePresets[0] && activePresets[0].value !== null ? activePresets[0].value : '';
 			const defId = activePresets[0] ? activePresets[0].id : 'custom';
 			uci.set('nf_deaf', 'main', 'bitfield_mode', 'dea_fork');
+			uci.set('nf_deaf', 'main', 'exclude_ports', '80, 443, 22');
+			uci.set('nf_deaf', 'main', 'skip_private', '1');
 			uci.set('nf_deaf', 'main', 'min_len', '120');
 			uci.set('nf_deaf', 'main', 'once_per_conn', '1');
 			uci.set('nf_deaf', 'main', 'tcp_flags', 'all');
@@ -201,7 +221,7 @@ return view.extend({
 		};
 
 		o = s.option(form.Flag, 'enabled', _('Enable Plugin'),
-			_('Suggested / Default: Unchecked (0). Only enables rules when checked.'));
+			_('Suggested / Default: Unchecked (0). Only enables rules when checked. When enabled, at least one of Flip SEQ High Bit, Flip ACK_SEQ High Bit, or Corrupt TCP Checksum must be checked.'));
 		o.default = '0';
 		o.rmempty = false;
 
@@ -221,10 +241,16 @@ return view.extend({
 			}
 		});
 
-		o = s.option(form.Value, 'target_ports', _('Target TCP Ports'),
-			_('Suggested / Default: Empty (All TCP ports on selected interfaces). Comma-separated ports, e.g. 443, 8443.'));
-		o.placeholder = _('Leave empty for all TCP ports');
+		o = s.option(form.Value, 'exclude_ports', _('Excluded TCP Ports'),
+			_('Suggested / Default: 80, 443, 22 (Leave empty to exclude no ports). Comma-separated TCP destination ports to skip, protecting management services.'));
+		o.placeholder = _('e.g. 80, 443, 22');
+		o.default = '80, 443, 22';
 		o.rmempty = true;
+
+		o = s.option(form.Flag, 'skip_private', _('Skip Private / LAN Addresses'),
+			_('Suggested / Default: Checked (1). Skips RFC1918/CGNAT/link-local/multicast and IPv6 private/ULA/link-local destinations to avoid disrupting LAN/local traffic.'));
+		o.default = '1';
+		o.rmempty = false;
 
 		o = s.option(form.Value, 'min_len', _('Minimum Packet Length (min_len)'),
 			_('Suggested / Default: 120 (0 or empty disables length filter). Skips small/handshake packets.'));
@@ -298,19 +324,39 @@ return view.extend({
 		o.rmempty = false;
 
 		o = s.option(form.Flag, 'wr_seq', _('Flip SEQ High Bit (wr_seq)'),
-			_('Suggested / Default: Unchecked (0). Test as a single variable only.'));
+			_('Flips the high bit of the injected TCP sequence number so out-of-window packets are discarded by the peer stack rather than corrupting normal upload streams. At least one of SEQ flip, ACK_SEQ flip, or checksum corruption is required when enabled.'));
 		o.default = '0';
 		o.rmempty = false;
 
 		o = s.option(form.Flag, 'wr_ackseq', _('Flip ACK_SEQ High Bit (wr_ackseq)'),
-			_('Suggested / Default: Unchecked (0). Test as a single variable only.'));
+			_('Flips the high bit of the injected TCP acknowledgment number so injected packets do not advance normal connection state or disrupt active uploads. At least one of SEQ flip, ACK_SEQ flip, or checksum corruption is required when enabled.'));
 		o.default = '0';
 		o.rmempty = false;
 
 		o = s.option(form.Flag, 'wr_chksum', _('Corrupt TCP Checksum (wr_chksum)'),
-			_('Suggested / Default: Unchecked (0). Test as a single variable only.'));
+			_('Intentionally corrupts the TCP checksum on injected packets so path middleboxes or the peer stack drop invalid packets and protect normal upload traffic. At least one of SEQ flip, ACK_SEQ flip, or checksum corruption is required when enabled.'));
 		o.default = '0';
 		o.rmempty = false;
+
+		const origSave = m.save.bind(m);
+		m.save = function () {
+			const sid = 'main';
+			const enabledVal = getFormFlagValue(paramSection, 'enabled', sid, uci.get('nf_deaf', sid, 'enabled'));
+			const wrSeqVal = getFormFlagValue(paramSection, 'wr_seq', sid, uci.get('nf_deaf', sid, 'wr_seq'));
+			const wrAckSeqVal = getFormFlagValue(paramSection, 'wr_ackseq', sid, uci.get('nf_deaf', sid, 'wr_ackseq'));
+			const wrChksumVal = getFormFlagValue(paramSection, 'wr_chksum', sid, uci.get('nf_deaf', sid, 'wr_chksum'));
+
+			if (enabledVal === '1' && wrSeqVal !== '1' && wrAckSeqVal !== '1' && wrChksumVal !== '1') {
+				ui.addNotification(
+					null,
+					E('p', {}, _('Cannot enable or apply settings: when Enable Plugin is checked, at least one of Flip SEQ High Bit (wr_seq), Flip ACK_SEQ High Bit (wr_ackseq), or Corrupt TCP Checksum (wr_chksum) must be enabled.')),
+					'warning'
+				);
+				return Promise.reject(new Error('At least one of wr_seq, wr_ackseq, or wr_chksum must be enabled'));
+			}
+
+			return origSave();
+		};
 
 		return m.render();
 	}
