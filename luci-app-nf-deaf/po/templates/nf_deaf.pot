@@ -1,0 +1,177 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "NF-Deaf TCP Experiment Probe"
+msgstr ""
+
+msgid "Experimental TCP packet injection/delay/header probe on selected WAN interface outbound TCP traffic. Leave WAN interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected WAN interface."
+msgstr ""
+
+msgid "Runtime Status"
+msgstr ""
+
+msgid "Module & Firewall State"
+msgstr ""
+
+msgid "Loaded"
+msgstr ""
+
+msgid "Unloaded"
+msgstr ""
+
+msgid "Active (inet nf_deaf_tbl)"
+msgstr ""
+
+msgid "Inactive"
+msgstr ""
+
+msgid "Kernel Module: "
+msgstr ""
+
+msgid "nftables Table: "
+msgstr ""
+
+msgid "No active nf_deaf_tbl rules."
+msgstr ""
+
+msgid "Matching & Packet Parameters"
+msgstr ""
+
+msgid "Reset Parameters to Baseline"
+msgstr ""
+
+msgid "Apply Safe Baseline Defaults"
+msgstr ""
+
+msgid "Baseline defaults filled. Click Save & Apply to write changes."
+msgstr ""
+
+msgid "Enable Plugin"
+msgstr ""
+
+msgid "Suggested / Default: Unchecked (0). Only enables rules when checked."
+msgstr ""
+
+msgid "Target WAN Interfaces"
+msgstr ""
+
+msgid "Suggested / Default: Empty (Do not process). Select one or more WAN interfaces carrying outbound upstream TCP traffic."
+msgstr ""
+
+msgid "Target TCP Ports"
+msgstr ""
+
+msgid "Suggested / Default: Empty (All TCP ports on selected WAN). Comma-separated ports, e.g. 443, 8443."
+msgstr ""
+
+msgid "Leave empty for all TCP ports"
+msgstr ""
+
+msgid "TCP Flags Filter"
+msgstr ""
+
+msgid "Suggested / Default: SYN handshake only (syn)."
+msgstr ""
+
+msgid "SYN handshake only (syn) [Default]"
+msgstr ""
+
+msgid "PSH payload packets (psh)"
+msgstr ""
+
+msgid "All TCP packets (all)"
+msgstr ""
+
+msgid "Hook Chains"
+msgstr ""
+
+msgid "Suggested / Default: Both output and forward (both)."
+msgstr ""
+
+msgid "Both output & forward (both) [Default]"
+msgstr ""
+
+msgid "Local output only (output)"
+msgstr ""
+
+msgid "Forwarded traffic only (forward)"
+msgstr ""
+
+msgid "Payload Dictionary"
+msgstr ""
+
+msgid "Suggested / Default: Default FTP probe (USER ftpuser\\r\\n). Selecting a preset updates Payload unless set to Custom."
+msgstr ""
+
+msgid "Default FTP probe (USER ftpuser\\r\\n) [Recommended Start]"
+msgstr ""
+
+msgid "Empty payload (Header-only baseline)"
+msgstr ""
+
+msgid "Short ASCII string (PING\\r\\n)"
+msgstr ""
+
+msgid "HTTP/1.1 GET snippet"
+msgstr ""
+
+msgid "HTTP/1.1 HEAD snippet"
+msgstr ""
+
+msgid "SSH banner snippet"
+msgstr ""
+
+msgid "SMTP EHLO snippet"
+msgstr ""
+
+msgid "Short binary stub"
+msgstr ""
+
+msgid "32-char alphanumeric sample"
+msgstr ""
+
+msgid "Custom payload"
+msgstr ""
+
+msgid "Payload Buffer (/sys/kernel/debug/nf_deaf/buf)"
+msgstr ""
+
+msgid "Suggested / Default: USER ftpuser\\r\\n. Keep within kernel module buffer limit."
+msgstr ""
+
+msgid "Repeat Count (0-7)"
+msgstr ""
+
+msgid "Suggested / Default: 0 (Start probe at 0 or 1; avoid high values to limit jitter/retransmits)."
+msgstr ""
+
+msgid "Original Packet Delay Ticks (0-31)"
+msgstr ""
+
+msgid "Suggested / Default: 0 (Start at 0; small steps like 1-5 only if testing timing)."
+msgstr ""
+
+msgid "Injected Packet TTL (0-31)"
+msgstr ""
+
+msgid "Suggested / Default: 0 (Inherit original TTL)."
+msgstr ""
+
+msgid "Flip SEQ High Bit (wr_seq)"
+msgstr ""
+
+msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
+msgstr ""
+
+msgid "Flip ACK_SEQ High Bit (wr_ackseq)"
+msgstr ""
+
+msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
+msgstr ""
+
+msgid "Corrupt TCP Checksum (wr_chksum)"
+msgstr ""
+
+msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
+msgstr ""
