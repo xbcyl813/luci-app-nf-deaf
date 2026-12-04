@@ -1,0 +1,11 @@
+# Format: Label|Payload_String (lines starting with # and blank lines are ignored)
+HTTP speedtest header snippet [Priority Preset]|GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
+Default FTP probe (USER ftpuser\r\n)|USER ftpuser\r\n
+Empty payload (Header-only baseline)|
+Short ASCII string (PING\r\n)|PING\r\n
+HTTP/1.1 GET snippet|GET / HTTP/1.1\r\nHost: example.com\r\n\r\n
+HTTP/1.1 HEAD snippet|HEAD / HTTP/1.1\r\nConnection: close\r\n\r\n
+SSH banner snippet|SSH-2.0-OpenSSH_8.9\r\n
+SMTP EHLO snippet|EHLO localhost\r\n
+Short binary stub|\x16\x03\x01\x00\x05hello
+32-char alphanumeric sample|a8K3mP9xQ2vL7nR4tY6wZ1cB5jH8gF0d
