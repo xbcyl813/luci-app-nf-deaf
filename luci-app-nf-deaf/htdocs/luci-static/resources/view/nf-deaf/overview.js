@@ -8,8 +8,13 @@
 
 const PAYLOAD_PRESETS = [
 	{
+		id: 'http_speedtest',
+		label: _('HTTP speedtest header snippet [Priority Preset]'),
+		value: 'GET / HTTP/1.1\\r\\nHost: www.speedtest.cn\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n'
+	},
+	{
 		id: 'default_ftp',
-		label: _('Default FTP probe (USER ftpuser\\r\\n) [Recommended Start]'),
+		label: _('Default FTP probe (USER ftpuser\\r\\n)'),
 		value: 'USER ftpuser\\r\\n'
 	},
 	{
@@ -88,7 +93,6 @@ return view.extend({
 			_('Experimental TCP packet injection/delay/header probe on selected WAN interface outbound TCP traffic. Leave WAN interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected WAN interface.')
 		);
 
-		// Live status card
 		s = m.section(form.TypedSection, 'nf_deaf', _('Runtime Status'));
 		s.anonymous = true;
 		s.addremove = false;
@@ -112,18 +116,18 @@ return view.extend({
 			]);
 		};
 
-		// Main matching & injection section
 		s = m.section(form.TypedSection, 'nf_deaf', _('Matching & Packet Parameters'));
 		s.anonymous = true;
 		s.addremove = false;
 
-		// Quick reset to conservative baseline button
 		o = s.option(form.Button, '_reset_baseline', _('Reset Parameters to Baseline'));
 		o.inputtitle = _('Apply Safe Baseline Defaults');
 		o.inputstyle = 'reset';
 		o.onclick = function () {
-			uci.set('nf_deaf', 'main', 'payload_preset', 'default_ftp');
-			uci.set('nf_deaf', 'main', 'payload', 'USER ftpuser\\r\\n');
+			uci.set('nf_deaf', 'main', 'min_len', '120');
+			uci.set('nf_deaf', 'main', 'once_per_conn', '1');
+			uci.set('nf_deaf', 'main', 'payload_preset', 'http_speedtest');
+			uci.set('nf_deaf', 'main', 'payload', 'GET / HTTP/1.1\\r\\nHost: www.speedtest.cn\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n');
 			uci.set('nf_deaf', 'main', 'repeat', '0');
 			uci.set('nf_deaf', 'main', 'delay', '0');
 			uci.set('nf_deaf', 'main', 'ttl', '0');
@@ -140,13 +144,11 @@ return view.extend({
 			});
 		};
 
-		// 1. Enable toggle
 		o = s.option(form.Flag, 'enabled', _('Enable Plugin'),
 			_('Suggested / Default: Unchecked (0). Only enables rules when checked.'));
 		o.default = '0';
 		o.rmempty = false;
 
-		// 2. Target WAN interfaces (leave empty = do nothing)
 		o = s.option(form.MultiValue, 'target_ifaces', _('Target WAN Interfaces'),
 			_('Suggested / Default: Empty (Do not process). Select one or more WAN interfaces carrying outbound upstream TCP traffic.'));
 		o.rmempty = true;
@@ -157,13 +159,22 @@ return view.extend({
 			}
 		});
 
-		// 3. Target TCP ports (empty = all outbound TCP ports on selected WAN)
 		o = s.option(form.Value, 'target_ports', _('Target TCP Ports'),
 			_('Suggested / Default: Empty (All TCP ports on selected WAN). Comma-separated ports, e.g. 443, 8443.'));
 		o.placeholder = _('Leave empty for all TCP ports');
 		o.rmempty = true;
 
-		// 4. TCP flags
+		o = s.option(form.Value, 'min_len', _('Minimum Packet Length (min_len)'),
+			_('Suggested / Default: 120 (0 or empty disables length filter). Skips small/handshake packets.'));
+		o.datatype = 'range(0,65535)';
+		o.default = '120';
+		o.rmempty = true;
+
+		o = s.option(form.Flag, 'once_per_conn', _('Trigger Once Per Connection (once_per_conn / ct mark)'),
+			_('Suggested / Default: Checked (1). Uses ct mark so each matching connection triggers once, reducing overhead.'));
+		o.default = '1';
+		o.rmempty = false;
+
 		o = s.option(form.ListValue, 'tcp_flags', _('TCP Flags Filter'),
 			_('Suggested / Default: SYN handshake only (syn).'));
 		o.value('syn', _('SYN handshake only (syn) [Default]'));
@@ -171,7 +182,6 @@ return view.extend({
 		o.value('all', _('All TCP packets (all)'));
 		o.default = 'syn';
 
-		// 5. Hook chains
 		o = s.option(form.ListValue, 'hook_chains', _('Hook Chains'),
 			_('Suggested / Default: Both output and forward (both).'));
 		o.value('both', _('Both output & forward (both) [Default]'));
@@ -179,13 +189,12 @@ return view.extend({
 		o.value('forward', _('Forwarded traffic only (forward)'));
 		o.default = 'both';
 
-		// 6. Payload dictionary preset selector
 		o = s.option(form.ListValue, 'payload_preset', _('Payload Dictionary'),
-			_('Suggested / Default: Default FTP probe (USER ftpuser\\r\\n). Selecting a preset updates Payload unless set to Custom.'));
+			_('Suggested / Default: HTTP speedtest header snippet. Selecting a preset updates Payload unless set to Custom.'));
 		PAYLOAD_PRESETS.forEach(function (item) {
 			o.value(item.id, item.label);
 		});
-		o.default = 'default_ftp';
+		o.default = 'http_speedtest';
 		o.onchange = function (ev, section_id, value) {
 			const found = PAYLOAD_PRESETS.find(function (p) { return p.id === value; });
 			if (found && found.value !== null) {
@@ -196,10 +205,9 @@ return view.extend({
 			}
 		};
 
-		// 7. Payload buffer content
 		o = s.option(form.Value, 'payload', _('Payload Buffer (/sys/kernel/debug/nf_deaf/buf)'),
-			_('Suggested / Default: USER ftpuser\\r\\n. Keep within kernel module buffer limit.'));
-		o.default = 'USER ftpuser\\r\\n';
+			_('Suggested / Default: HTTP speedtest header snippet. Keep within kernel module buffer limit.'));
+		o.default = 'GET / HTTP/1.1\\r\\nHost: www.speedtest.cn\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n';
 		o.rmempty = true;
 		o.onchange = function (ev, section_id, value) {
 			const matched = PAYLOAD_PRESETS.find(function (p) { return p.value !== null && p.value === value; });
@@ -209,40 +217,34 @@ return view.extend({
 			}
 		};
 
-		// 8. Repeat count (0..7)
 		o = s.option(form.Value, 'repeat', _('Repeat Count (0-7)'),
 			_('Suggested / Default: 0 (Start probe at 0 or 1; avoid high values to limit jitter/retransmits).'));
 		o.datatype = 'range(0,7)';
 		o.default = '0';
 		o.rmempty = false;
 
-		// 9. Delay ticks (0..31)
 		o = s.option(form.Value, 'delay', _('Original Packet Delay Ticks (0-31)'),
 			_('Suggested / Default: 0 (Start at 0; small steps like 1-5 only if testing timing).'));
 		o.datatype = 'range(0,31)';
 		o.default = '0';
 		o.rmempty = false;
 
-		// 10. TTL (0..31)
 		o = s.option(form.Value, 'ttl', _('Injected Packet TTL (0-31)'),
 			_('Suggested / Default: 0 (Inherit original TTL).'));
 		o.datatype = 'range(0,31)';
 		o.default = '0';
 		o.rmempty = false;
 
-		// 11. wr_seq
 		o = s.option(form.Flag, 'wr_seq', _('Flip SEQ High Bit (wr_seq)'),
 			_('Suggested / Default: Unchecked (0). Test as a single variable only.'));
 		o.default = '0';
 		o.rmempty = false;
 
-		// 12. wr_ackseq
 		o = s.option(form.Flag, 'wr_ackseq', _('Flip ACK_SEQ High Bit (wr_ackseq)'),
 			_('Suggested / Default: Unchecked (0). Test as a single variable only.'));
 		o.default = '0';
 		o.rmempty = false;
 
-		// 13. wr_chksum
 		o = s.option(form.Flag, 'wr_chksum', _('Corrupt TCP Checksum (wr_chksum)'),
 			_('Suggested / Default: Unchecked (0). Test as a single variable only.'));
 		o.default = '0';
