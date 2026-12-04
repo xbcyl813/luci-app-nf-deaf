@@ -53,8 +53,6 @@ struct nf_deaf_opts {
 #define NF_DEAF_V1_TCP_HDR	(NF_DEAF_V1_TCP_DOFF * 4)
 #define NF_DEAF_BUF_SIZE	SZ_2K
 #define NF_DEAF_BUF_DEFAULT	"GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n"
-#define NF_DEAF_MAX_PAYLOAD4	(NF_DEAF_BUF_SIZE - sizeof(struct iphdr) - NF_DEAF_MAX_TCP_HDR)
-#define NF_DEAF_MAX_PAYLOAD6	(NF_DEAF_BUF_SIZE - sizeof(struct ipv6hdr) - NF_DEAF_MAX_TCP_HDR)
 
 struct nf_deaf_skb_cb {
 	union {
@@ -132,7 +130,6 @@ nf_deaf_parse_mark(u32 mark, struct nf_deaf_opts *opts)
 {
 	memset(opts, 0, sizeof(*opts));
 
-	/* 优先检查 dea_fork (高 12 位 0xdea) */
 	if (FIELD_GET(V2_MAGIC_MASK, mark) == V2_MAGIC_VAL) {
 		opts->mode = NF_DEAF_MODE_V2;
 		opts->corrupt_ackseq = !!(mark & V2_WR_ACKSEQ);
@@ -144,7 +141,6 @@ nf_deaf_parse_mark(u32 mark, struct nf_deaf_opts *opts)
 		return true;
 	}
 
-	/* 兼容原版 deaf_v1 (高 16 位 0xdeaf) */
 	if (FIELD_GET(V1_MAGIC_MASK, mark) == V1_MAGIC_VAL) {
 		opts->mode = NF_DEAF_MODE_V1;
 		opts->corrupt_ackseq = !!(mark & V1_WR_ACKSEQ);
@@ -176,7 +172,7 @@ nf_deaf_tcp_hdr_len(const struct tcphdr *oth, const struct nf_deaf_opts *opts)
 static void
 nf_deaf_tcp_init(struct tcphdr *th, const struct tcphdr *oth,
 		 const struct nf_deaf_opts *opts, unsigned int tcphdrlen,
-		 const u8 *payload_data, unsigned int payloadsize)
+		 unsigned int payloadsize)
 {
 	u8 *dst_payload;
 
@@ -206,8 +202,8 @@ nf_deaf_tcp_init(struct tcphdr *th, const struct tcphdr *oth,
 	}
 
 	dst_payload = (u8 *)th + tcphdrlen;
-	if (payloadsize > 0 && payload_data)
-		memcpy(dst_payload, payload_data, payloadsize);
+	if (payloadsize > 0)
+		memcpy(dst_payload, buf, payloadsize);
 }
 
 static struct sk_buff *
@@ -379,13 +375,9 @@ nf_deaf_xmit4(const struct sk_buff *oskb, const struct iphdr *oiph,
 	unsigned int tcphdrlen = nf_deaf_tcp_hdr_len(oth, opts);
 	unsigned int max_payload = NF_DEAF_BUF_SIZE - sizeof(struct iphdr) - tcphdrlen;
 	unsigned int tmp_buf_size = min_t(unsigned int, READ_ONCE(buf_size), max_payload);
-	u8 payload_copy[NF_DEAF_BUF_SIZE];
 	struct sk_buff *skb;
 	struct iphdr *iph;
 	struct tcphdr *th;
-
-	if (tmp_buf_size > 0)
-		memcpy(payload_copy, buf, tmp_buf_size);
 
 	skb = nf_deaf_alloc_and_init_skb(oskb, sizeof(*iph), tcphdrlen, tmp_buf_size);
 	if (unlikely(!skb))
@@ -403,8 +395,7 @@ nf_deaf_xmit4(const struct sk_buff *oskb, const struct iphdr *oiph,
 	iph->check = ip_fast_csum(iph, iph->ihl);
 
 	th = (void *)iph + sizeof(*iph);
-	nf_deaf_tcp_init(th, oth, opts, tcphdrlen,
-			 tmp_buf_size > 0 ? payload_copy : NULL, tmp_buf_size);
+	nf_deaf_tcp_init(th, oth, opts, tcphdrlen, tmp_buf_size);
 
 	th->check = tcp_v4_check(tcphdrlen + tmp_buf_size, iph->saddr, iph->daddr,
 				 csum_partial(th, tcphdrlen + tmp_buf_size, 0));
@@ -422,13 +413,9 @@ nf_deaf_xmit6(const struct sk_buff *oskb, const struct ipv6hdr *oip6h,
 	unsigned int tcphdrlen = nf_deaf_tcp_hdr_len(oth, opts);
 	unsigned int max_payload = NF_DEAF_BUF_SIZE - sizeof(struct ipv6hdr) - tcphdrlen;
 	unsigned int tmp_buf_size = min_t(unsigned int, READ_ONCE(buf_size), max_payload);
-	u8 payload_copy[NF_DEAF_BUF_SIZE];
 	struct sk_buff *skb;
 	struct ipv6hdr *ip6h;
 	struct tcphdr *th;
-
-	if (tmp_buf_size > 0)
-		memcpy(payload_copy, buf, tmp_buf_size);
 
 	skb = nf_deaf_alloc_and_init_skb(oskb, sizeof(*ip6h), tcphdrlen, tmp_buf_size);
 	if (unlikely(!skb))
@@ -443,8 +430,7 @@ nf_deaf_xmit6(const struct sk_buff *oskb, const struct ipv6hdr *oip6h,
 	ip6h->hop_limit = opts->ttl ? opts->ttl : ip6h->hop_limit;
 
 	th = (void *)ip6h + sizeof(*ip6h);
-	nf_deaf_tcp_init(th, oth, opts, tcphdrlen,
-			 tmp_buf_size > 0 ? payload_copy : NULL, tmp_buf_size);
+	nf_deaf_tcp_init(th, oth, opts, tcphdrlen, tmp_buf_size);
 	th->check = csum_ipv6_magic(&ip6h->saddr, &ip6h->daddr, tcphdrlen + tmp_buf_size,
 				    IPPROTO_TCP, csum_partial(th, tcphdrlen + tmp_buf_size, 0));
 	if (opts->corrupt_chksum)
@@ -460,6 +446,7 @@ nf_deaf_postrouting_hook4(void *priv, struct sk_buff *skb,
 	struct nf_deaf_opts opts;
 	struct iphdr *iph;
 	struct tcphdr *th;
+	unsigned int tcphdrlen;
 
 	if (NF_DEAF_SKB_CB(skb)->from_timer_queue)
 		return NF_ACCEPT;
@@ -475,6 +462,12 @@ nf_deaf_postrouting_hook4(void *priv, struct sk_buff *skb,
 		return NF_ACCEPT;
 
 	if (unlikely(!pskb_may_pull(skb, skb_transport_offset(skb) + sizeof(*th))))
+		return NF_DROP;
+
+	iph = ip_hdr(skb);
+	th = tcp_hdr(skb);
+	tcphdrlen = nf_deaf_tcp_hdr_len(th, &opts);
+	if (unlikely(!pskb_may_pull(skb, skb_transport_offset(skb) + tcphdrlen)))
 		return NF_DROP;
 
 	iph = ip_hdr(skb);
@@ -496,6 +489,7 @@ nf_deaf_postrouting_hook6(void *priv, struct sk_buff *skb,
 	struct nf_deaf_opts opts;
 	struct ipv6hdr *ip6h;
 	struct tcphdr *th;
+	unsigned int tcphdrlen;
 
 	if (NF_DEAF_SKB_CB(skb)->from_timer_queue)
 		return NF_ACCEPT;
@@ -508,6 +502,12 @@ nf_deaf_postrouting_hook6(void *priv, struct sk_buff *skb,
 		return NF_ACCEPT;
 
 	if (unlikely(!pskb_may_pull(skb, skb_transport_offset(skb) + sizeof(*th))))
+		return NF_DROP;
+
+	ip6h = ipv6_hdr(skb);
+	th = tcp_hdr(skb);
+	tcphdrlen = nf_deaf_tcp_hdr_len(th, &opts);
+	if (unlikely(!pskb_may_pull(skb, skb_transport_offset(skb) + tcphdrlen)))
 		return NF_DROP;
 
 	ip6h = ipv6_hdr(skb);
