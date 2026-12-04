@@ -1,5 +1,6 @@
 #define pr_fmt(fmt) "%s: " fmt, __func__
 
+#include "nf_deaf_compat.h"
 #include <linux/bitfield.h>
 #include <linux/debugfs.h>
 #include <linux/module.h>
