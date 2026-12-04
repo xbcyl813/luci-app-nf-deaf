@@ -1,0 +1,177 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "NF-Deaf TCP Experiment Probe"
+msgstr "NF-Deaf TCP 实验探针"
+
+msgid "Experimental TCP packet injection/delay/header probe on selected WAN interface outbound TCP traffic. Leave WAN interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected WAN interface."
+msgstr "针对选定 WAN 接口出站 TCP 流量的实验性发包注入/延迟/包头扰动探针。目标 WAN 接口留空时不处理；目标 TCP 端口留空时匹配所选 WAN 接口的全部出站 TCP 端口。"
+
+msgid "Runtime Status"
+msgstr "运行状态"
+
+msgid "Module & Firewall State"
+msgstr "内核模块与防火墙状态"
+
+msgid "Loaded"
+msgstr "已加载"
+
+msgid "Unloaded"
+msgstr "未加载"
+
+msgid "Active (inet nf_deaf_tbl)"
+msgstr "已生效（inet nf_deaf_tbl）"
+
+msgid "Inactive"
+msgstr "未生效"
+
+msgid "Kernel Module: "
+msgstr "内核模块："
+
+msgid "nftables Table: "
+msgstr "nftables 表："
+
+msgid "No active nf_deaf_tbl rules."
+msgstr "当前没有生效的 nf_deaf_tbl 规则。"
+
+msgid "Matching & Packet Parameters"
+msgstr "匹配条件与发包参数"
+
+msgid "Reset Parameters to Baseline"
+msgstr "恢复安全基线参数"
+
+msgid "Apply Safe Baseline Defaults"
+msgstr "回填安全基线默认值"
+
+msgid "Baseline defaults filled. Click Save & Apply to write changes."
+msgstr "已回填安全基线默认值，请点击“保存并应用”生效。"
+
+msgid "Enable Plugin"
+msgstr "启用插件"
+
+msgid "Suggested / Default: Unchecked (0). Only enables rules when checked."
+msgstr "建议起步 / 默认值：不勾选（0）。仅在勾选时下发规则。"
+
+msgid "Target WAN Interfaces"
+msgstr "目标 WAN 接口"
+
+msgid "Suggested / Default: Empty (Do not process). Select one or more WAN interfaces carrying outbound upstream TCP traffic."
+msgstr "建议起步 / 默认值：留空（不处理）。请选择实际承载公网上行 TCP 流量的 WAN 接口。"
+
+msgid "Target TCP Ports"
+msgstr "目标 TCP 端口"
+
+msgid "Suggested / Default: Empty (All TCP ports on selected WAN). Comma-separated ports, e.g. 443, 8443."
+msgstr "建议起步 / 默认值：留空（所选 WAN 接口全部 TCP 端口）。多个端口用逗号分隔，如 443, 8443。"
+
+msgid "Leave empty for all TCP ports"
+msgstr "留空则匹配所选 WAN 接口全部 TCP 端口"
+
+msgid "TCP Flags Filter"
+msgstr "TCP 标志位过滤"
+
+msgid "Suggested / Default: SYN handshake only (syn)."
+msgstr "建议起步 / 默认值：仅 SYN 握手包（syn）。"
+
+msgid "SYN handshake only (syn) [Default]"
+msgstr "仅 SYN 握手包（syn）[默认]"
+
+msgid "PSH payload packets (psh)"
+msgstr "PSH 载荷报文（psh）"
+
+msgid "All TCP packets (all)"
+msgstr "全部 TCP 报文（all）"
+
+msgid "Hook Chains"
+msgstr "作用链"
+
+msgid "Suggested / Default: Both output and forward (both)."
+msgstr "建议起步 / 默认值：同时包含 output 与 forward（both）。"
+
+msgid "Both output & forward (both) [Default]"
+msgstr "本机输出与转发均包含（both）[默认]"
+
+msgid "Local output only (output)"
+msgstr "仅本机输出（output）"
+
+msgid "Forwarded traffic only (forward)"
+msgstr "仅转发流量（forward）"
+
+msgid "Payload Dictionary"
+msgstr "载荷预设字典"
+
+msgid "Suggested / Default: Default FTP probe (USER ftpuser\\r\\n). Selecting a preset updates Payload unless set to Custom."
+msgstr "建议起步 / 默认值：默认 FTP 探测串（USER ftpuser\\r\\n）。选择预设会自动更新载荷内容（选自定义除外）。"
+
+msgid "Default FTP probe (USER ftpuser\\r\\n) [Recommended Start]"
+msgstr "默认 FTP 探测串（USER ftpuser\\r\\n）[建议起步]"
+
+msgid "Empty payload (Header-only baseline)"
+msgstr "空载荷（仅包头基线）"
+
+msgid "Short ASCII string (PING\\r\\n)"
+msgstr "简短 ASCII 字符串（PING\\r\\n）"
+
+msgid "HTTP/1.1 GET snippet"
+msgstr "HTTP/1.1 GET 请求片段"
+
+msgid "HTTP/1.1 HEAD snippet"
+msgstr "HTTP/1.1 HEAD 请求片段"
+
+msgid "SSH banner snippet"
+msgstr "SSH Banner 片段"
+
+msgid "SMTP EHLO snippet"
+msgstr "SMTP EHLO 片段"
+
+msgid "Short binary stub"
+msgstr "简短二进制占位串"
+
+msgid "32-char alphanumeric sample"
+msgstr "32 位字母数字对照串"
+
+msgid "Custom payload"
+msgstr "自定义载荷"
+
+msgid "Payload Buffer (/sys/kernel/debug/nf_deaf/buf)"
+msgstr "载荷缓冲区（/sys/kernel/debug/nf_deaf/buf）"
+
+msgid "Suggested / Default: USER ftpuser\\r\\n. Keep within kernel module buffer limit."
+msgstr "建议起步 / 默认值：USER ftpuser\\r\\n。注意不要超过内核模块缓冲区上限。"
+
+msgid "Repeat Count (0-7)"
+msgstr "额外发包次数（0-7）"
+
+msgid "Suggested / Default: 0 (Start probe at 0 or 1; avoid high values to limit jitter/retransmits)."
+msgstr "建议起步 / 默认值：0（试探建议从 0 或 1 开始，避免过大引发抖动或重传）。"
+
+msgid "Original Packet Delay Ticks (0-31)"
+msgstr "原包延迟 Tick 数（0-31）"
+
+msgid "Suggested / Default: 0 (Start at 0; small steps like 1-5 only if testing timing)."
+msgstr "建议起步 / 默认值：0（默认不延迟；测时序可从 1-5 小步尝试）。"
+
+msgid "Injected Packet TTL (0-31)"
+msgstr "注入包 TTL（0-31）"
+
+msgid "Suggested / Default: 0 (Inherit original TTL)."
+msgstr "建议起步 / 默认值：0（继承原包 TTL）。"
+
+msgid "Flip SEQ High Bit (wr_seq)"
+msgstr "翻转 SEQ 最高位（wr_seq）"
+
+msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
+msgstr "建议起步 / 默认值：不勾选（0）。建议作为单一变量单独测试。"
+
+msgid "Flip ACK_SEQ High Bit (wr_ackseq)"
+msgstr "翻转 ACK_SEQ 最高位（wr_ackseq）"
+
+msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
+msgstr "建议起步 / 默认值：不勾选（0）。建议作为单一变量单独测试。"
+
+msgid "Corrupt TCP Checksum (wr_chksum)"
+msgstr "破坏 TCP 校验和（wr_chksum）"
+
+msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
+msgstr "建议起步 / 默认值：不勾选（0）。建议作为单一变量单独测试。"
