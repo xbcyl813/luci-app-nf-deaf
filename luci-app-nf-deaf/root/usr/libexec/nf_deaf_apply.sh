@@ -1,5 +1,6 @@
 #!/bin/sh
 # NF-Deaf rule & debugfs application script for OpenWrt (nftables / fw4)
+# Aligned with original LGA1150/nf_deaf (0xdeaf magic, bits 31..16)
 
 NFT_TABLE="nf_deaf_tbl"
 DEBUGFS_DIR="/sys/kernel/debug/nf_deaf"
@@ -80,7 +81,6 @@ write_debugfs_params() {
 	[ -w "$DEBUGFS_DIR/wr_chksum" ] && printf "%s\n" "$wr_chksum_v" > "$DEBUGFS_DIR/wr_chksum" 2>/dev/null || true
 
 	if [ -w "$DEBUGFS_DIR/buf" ]; then
-		# Decode common escape sequences (\r, \n, \t, \\) safely for payload buffer
 		decoded_payload=$(printf "%b" "$payload_v" 2>/dev/null || printf "%s" "$payload_v")
 		printf "%s" "$decoded_payload" > "$DEBUGFS_DIR/buf" 2>/dev/null || log_msg "Failed writing payload to $DEBUGFS_DIR/buf"
 	fi
@@ -157,9 +157,11 @@ apply_rules() {
 
 	config_get target_ifaces main target_ifaces ""
 	config_get target_ports main target_ports ""
+	config_get min_len_raw main min_len "120"
+	config_get once_per_conn_raw main once_per_conn "1"
 	config_get tcp_flags main tcp_flags "syn"
 	config_get hook_chains main hook_chains "both"
-	config_get payload main payload 'USER ftpuser\r\n'
+	config_get payload main payload 'GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n'
 	config_get repeat_raw main repeat "0"
 	config_get delay_raw main delay "0"
 	config_get ttl_raw main ttl "0"
@@ -167,7 +169,7 @@ apply_rules() {
 	config_get wr_ackseq_raw main wr_ackseq "0"
 	config_get wr_chksum_raw main wr_chksum "0"
 
-	# Leave empty = do not process (never widen to all interfaces)
+	# Empty target_ifaces = do not process (never widen to all interfaces)
 	l3_devs=$(resolve_l3_devices "$target_ifaces")
 	if [ -z "$l3_devs" ]; then
 		unload_module
@@ -177,6 +179,8 @@ apply_rules() {
 
 	load_module || return 1
 
+	min_len_v=$(clamp_int "$min_len_raw" 0 65535 120)
+	once_per_conn_v=$(bool_to_01 "$once_per_conn_raw")
 	repeat_v=$(clamp_int "$repeat_raw" 0 7 0)
 	delay_v=$(clamp_int "$delay_raw" 0 31 0)
 	ttl_v=$(clamp_int "$ttl_raw" 0 31 0)
@@ -197,12 +201,23 @@ apply_rules() {
 	port_expr=$(build_port_expr "$target_ports")
 	flag_expr=$(build_flag_expr "$tcp_flags")
 
-	# High 16 bits = 0xdeaf (0xdeaf0000), preserving lower 16 bits if used elsewhere
+	len_expr=""
+	if [ "$min_len_v" -gt 0 ]; then
+		len_expr="meta length gt $min_len_v"
+	fi
+
 	match_cond="oifname { $dev_list } meta l4proto tcp"
 	[ -n "$port_expr" ] && match_cond="$match_cond $port_expr"
+	[ -n "$len_expr" ] && match_cond="$match_cond $len_expr"
 	[ -n "$flag_expr" ] && match_cond="$match_cond $flag_expr"
 
-	rule_stmt="$match_cond meta mark set (meta mark & 0x0000ffff) | 0xdeaf0000 counter"
+	# High 16 bits = 0xdeaf (0xdeaf0000); optional once-per-connection guard via ct mark
+	ct_mark_val="0xdeaf0001"
+	if [ "$once_per_conn_v" = "1" ]; then
+		rule_stmt="ct mark $ct_mark_val return $match_cond ct mark set $ct_mark_val meta mark set (meta mark & 0x0000ffff) | 0xdeaf0000 counter"
+	else
+		rule_stmt="$match_cond meta mark set (meta mark & 0x0000ffff) | 0xdeaf0000 counter"
+	fi
 
 	chain_defs=""
 	case "$hook_chains" in
@@ -225,7 +240,7 @@ table inet $NFT_TABLE {
 EOF
 
 	if [ $? -eq 0 ]; then
-		log_msg "Applied NF-Deaf rules on devs=[$l3_devs] ports=[${target_ports:-ALL}] flags=[$tcp_flags] chains=[$hook_chains]"
+		log_msg "Applied NF-Deaf rules on devs=[$l3_devs] ports=[${target_ports:-ALL}] min_len=[$min_len_v] once=[$once_per_conn_v]"
 	else
 		log_msg "Failed applying nftables rules for $NFT_TABLE"
 		return 1
