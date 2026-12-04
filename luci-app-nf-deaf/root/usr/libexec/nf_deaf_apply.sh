@@ -2,10 +2,15 @@
 # NF-Deaf rule & debugfs application script for OpenWrt (nftables / fw4)
 # Supports both dea_fork (0xDEA..., default) and deaf_v1 (0xdeaf..., compatibility)
 
+. /lib/functions.sh
+
 NFT_TABLE="nf_deaf_tbl"
 DEBUGFS_DIR="/sys/kernel/debug/nf_deaf"
 CT_MARK_DONE="0x00000001"
 CT_MARK_MASK="0x00000001"
+
+IPV4_PRIVATE_SET="{ 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 240.0.0.0/4 }"
+IPV6_PRIVATE_SET="{ ::, ::1, ::ffff:0:0:0/96, 64:ff9b::/96, 100::/64, 2001::/32, 2001:20::/28, 2001:db8::/32, 2002::/16, fc00::/7, fe80::/10, ff00::/8 }"
 
 log_msg() {
 	logger -t "nf_deaf" "$1"
@@ -71,7 +76,7 @@ write_debugfs_buf() {
 
 	if [ -w "$DEBUGFS_DIR/buf" ]; then
 		decoded_payload=$(printf "%b" "$payload_v" 2>/dev/null || printf "%s" "$payload_v")
-		printf "%s" "$decoded_payload" > "$DEBUGFS_DIR/buf" 2>/dev/null || {
+		printf "%s" "$decoded_payload" | dd of="$DEBUGFS_DIR/buf" bs=2048 count=1 conv=notrunc >/dev/null 2>&1 || {
 			log_msg "Failed writing payload to $DEBUGFS_DIR/buf"
 			return 1
 		}
@@ -101,7 +106,7 @@ resolve_l3_devices() {
 	echo "$devs" | sed 's/^ *//;s/ *$//'
 }
 
-build_port_expr() {
+build_exclude_port_expr() {
 	ports_raw="$1"
 	cleaned=""
 	for p in $(echo "$ports_raw" | tr ',' ' '); do
@@ -116,7 +121,7 @@ build_port_expr() {
 		fi
 	done
 	if [ -n "$cleaned" ]; then
-		echo "tcp dport { $cleaned }"
+		echo "tcp dport != { $cleaned }"
 	else
 		echo ""
 	fi
@@ -173,7 +178,8 @@ apply_rules() {
 	[ "$bitfield_mode" = "deaf_v1" ] || bitfield_mode="dea_fork"
 
 	config_get target_ifaces main target_ifaces ""
-	config_get target_ports main target_ports ""
+	config_get exclude_ports main exclude_ports "80, 443, 22"
+	config_get skip_private_raw main skip_private "1"
 	config_get min_len_raw main min_len "120"
 	config_get once_per_conn_raw main once_per_conn "1"
 	config_get tcp_flags main tcp_flags "all"
@@ -195,6 +201,7 @@ apply_rules() {
 
 	load_module || return 1
 
+	skip_private_v=$(bool_to_01 "$skip_private_raw")
 	min_len_v=$(clamp_int "$min_len_raw" 0 65535 120)
 	once_per_conn_v=$(bool_to_01 "$once_per_conn_raw")
 	repeat_v=$(clamp_int "$repeat_raw" 0 7 0)
@@ -218,8 +225,13 @@ apply_rules() {
 		esac
 	done
 
-	port_expr=$(build_port_expr "$target_ports")
+	exclude_port_expr=$(build_exclude_port_expr "$exclude_ports")
 	flag_expr=$(build_flag_expr "$tcp_flags")
+
+	priv_prefix=""
+	if [ "$skip_private_v" = "1" ]; then
+		priv_prefix="ip daddr $IPV4_PRIVATE_SET return; ip6 daddr $IPV6_PRIVATE_SET return; "
+	fi
 
 	len_expr=""
 	if [ "$min_len_v" -gt 0 ]; then
@@ -227,16 +239,16 @@ apply_rules() {
 	fi
 
 	match_cond="oifname { $dev_list } meta l4proto tcp"
-	[ -n "$port_expr" ] && match_cond="$match_cond $port_expr"
+	[ -n "$exclude_port_expr" ] && match_cond="$match_cond $exclude_port_expr"
 	[ -n "$len_expr" ] && match_cond="$match_cond $len_expr"
 	[ -n "$flag_expr" ] && match_cond="$match_cond $flag_expr"
 
 	pkt_mark=$(calc_mark_hex "$bitfield_mode" "$repeat_v" "$delay_v" "$ttl_v" "$wr_seq_v" "$wr_ackseq_v" "$wr_chksum_v")
 
 	if [ "$once_per_conn_v" = "1" ]; then
-		rule_body="ct mark & $CT_MARK_MASK == $CT_MARK_DONE return; $match_cond ct mark set ct mark | $CT_MARK_DONE meta mark set $pkt_mark counter;"
+		rule_body="${priv_prefix}ct mark & $CT_MARK_MASK == $CT_MARK_DONE return; $match_cond ct mark set ct mark | $CT_MARK_DONE meta mark set $pkt_mark counter;"
 	else
-		rule_body="$match_cond meta mark set $pkt_mark counter;"
+		rule_body="${priv_prefix}$match_cond meta mark set $pkt_mark counter;"
 	fi
 
 	chain_defs=""
@@ -261,14 +273,12 @@ table inet $NFT_TABLE {
 EOF
 
 	if [ $? -eq 0 ]; then
-		log_msg "Applied NF-Deaf rules mode=[$bitfield_mode] mark=[$pkt_mark] ct_mark=[$CT_MARK_DONE] devs=[$l3_devs] ports=[${target_ports:-ALL}] min_len=[$min_len_v] flags=[$tcp_flags] once=[$once_per_conn_v]"
+		log_msg "Applied NF-Deaf rules mode=[$bitfield_mode] mark=[$pkt_mark] ct_mark=[$CT_MARK_DONE] devs=[$l3_devs] exclude_ports=[${exclude_ports:-NONE}] skip_private=[$skip_private_v] min_len=[$min_len_v] flags=[$tcp_flags] once=[$once_per_conn_v]"
 	else
 		log_msg "Failed applying nftables rules for $NFT_TABLE"
 		return 1
 	fi
 }
-
-. /lib/functions.sh
 
 case "$1" in
 	start|reload|restart)
