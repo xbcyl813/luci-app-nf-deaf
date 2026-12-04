@@ -5,8 +5,8 @@
 			"uci": [ "nf_deaf" ],
 			"file": {
 				"/proc/modules": [ "read" ],
-				"/usr/sbin/nft": [ "exec" ],
-				"/bin/sh": [ "exec" ]
+				"/bin/grep": [ "exec" ],
+				"/usr/sbin/nft": [ "exec" ]
 			}
 		},
 		"write": {
