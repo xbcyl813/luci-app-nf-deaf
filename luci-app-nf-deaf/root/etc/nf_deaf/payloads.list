@@ -1,6 +1,8 @@
 # Format: Label|Payload_String (lines starting with # and blank lines are ignored)
-HTTP speedtest header snippet [Priority Preset]|GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
-Default FTP probe (USER ftpuser\r\n)|USER ftpuser\r\n
+Speedtest CN HTTP header snippet [Default for dea_fork]|GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
+Speedtest Cloudflare HTTP header snippet|GET /__down?bytes=100000 HTTP/1.1\r\nHost: speed.cloudflare.com\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
+Speedtest HTTP GET probe snippet|GET /speedtest/upload.php HTTP/1.1\r\nHost: speedtest.net\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
+FTP probe (USER ftpuser\r\n) [Default for deaf_v1]|USER ftpuser\r\n
 Empty payload (Header-only baseline)|
 Short ASCII string (PING\r\n)|PING\r\n
 HTTP/1.1 GET snippet|GET / HTTP/1.1\r\nHost: example.com\r\n\r\n
