@@ -13,4 +13,9 @@ LUCI_PKGARCH:=all
 
 include $(TOPDIR)/feeds/luci/luci.mk
 
+define Package/$(PKG_NAME)/conffiles
+/etc/config/nf_deaf
+/etc/nf_deaf/payloads.list
+endef
+
 # call BuildPackage - OpenWrt buildroot signature
