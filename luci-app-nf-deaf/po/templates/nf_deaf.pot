@@ -175,3 +175,24 @@ msgstr ""
 
 msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
 msgstr ""
+
+msgid "Minimum Packet Length (min_len)"
+msgstr ""
+
+msgid "Suggested / Default: 120 (0 or empty disables length filter). Skips small/handshake packets."
+msgstr ""
+
+msgid "Trigger Once Per Connection (once_per_conn / ct mark)"
+msgstr ""
+
+msgid "Suggested / Default: Checked (1). Uses ct mark so each matching connection triggers once, reducing overhead."
+msgstr ""
+
+msgid "HTTP speedtest header snippet [Priority Preset]"
+msgstr ""
+
+msgid "Suggested / Default: HTTP speedtest header snippet. Selecting a preset updates Payload unless set to Custom."
+msgstr ""
+
+msgid "Suggested / Default: HTTP speedtest header snippet. Keep within kernel module buffer limit."
+msgstr ""
