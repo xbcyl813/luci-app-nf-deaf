@@ -6,7 +6,9 @@
 'require fs';
 'require ui';
 
-const PAYLOAD_PRESETS = [
+const PAYLOAD_LIST_PATH = '/etc/nf_deaf/payloads.list';
+
+const FALLBACK_PRESETS = [
 	{
 		id: 'http_speedtest',
 		label: _('HTTP speedtest header snippet [Priority Preset]'),
@@ -56,13 +58,42 @@ const PAYLOAD_PRESETS = [
 		id: 'rand_ascii_32',
 		label: _('32-char alphanumeric sample'),
 		value: 'a8K3mP9xQ2vL7nR4tY6wZ1cB5jH8gF0d'
-	},
-	{
-		id: 'custom',
-		label: _('Custom payload'),
-		value: null
 	}
 ];
+
+function parsePayloadList(rawText) {
+	if (typeof rawText !== 'string' || !rawText.trim()) {
+		return null;
+	}
+
+	const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+	const parsed = [];
+
+	lines.forEach(function (line, idx) {
+		const trimmed = line.trim();
+		if (!trimmed || trimmed.startsWith('#')) {
+			return;
+		}
+
+		const sepIdx = line.indexOf('|');
+		let name, val;
+		if (sepIdx >= 0) {
+			name = line.slice(0, sepIdx).trim();
+			val = line.slice(sepIdx + 1);
+		} else {
+			name = _('Preset #%d').format(parsed.length + 1);
+			val = line;
+		}
+
+		parsed.push({
+			id: 'item_' + idx,
+			label: name || (_('Preset #%d').format(parsed.length + 1)),
+			value: val
+		});
+	});
+
+	return parsed.length > 0 ? parsed : null;
+}
 
 return view.extend({
 	load: function () {
@@ -76,7 +107,10 @@ return view.extend({
 			fs.exec('/usr/sbin/nft', ['list', 'table', 'inet', 'nf_deaf_tbl']).then(
 				function (res) { return { stdout: (res && res.stdout) || 'no_table' }; },
 				function () { return { stdout: 'no_table' }; }
-			)
+			),
+			fs.read(PAYLOAD_LIST_PATH).catch(function () {
+				return '';
+			})
 		]);
 	},
 
@@ -84,6 +118,16 @@ return view.extend({
 		const networks = data[1] || [];
 		const modStatus = ((data[2] && data[2].stdout) || '').trim();
 		const nftOut = ((data[3] && data[3].stdout) || '').trim();
+		const rawPayloads = data[4] || '';
+
+		const dynamicPresets = parsePayloadList(rawPayloads);
+		const activePresets = (dynamicPresets || FALLBACK_PRESETS).concat([
+			{
+				id: 'custom',
+				label: _('Custom payload'),
+				value: null
+			}
+		]);
 
 		let m, s, o;
 
@@ -127,8 +171,8 @@ return view.extend({
 			uci.set('nf_deaf', 'main', 'bitfield_mode', 'deaf_v1');
 			uci.set('nf_deaf', 'main', 'min_len', '120');
 			uci.set('nf_deaf', 'main', 'once_per_conn', '1');
-			uci.set('nf_deaf', 'main', 'payload_preset', 'http_speedtest');
-			uci.set('nf_deaf', 'main', 'payload', 'GET / HTTP/1.1\\r\\nHost: www.speedtest.cn\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n');
+			uci.set('nf_deaf', 'main', 'payload_preset', activePresets[0].id);
+			uci.set('nf_deaf', 'main', 'payload', activePresets[0].value !== null ? activePresets[0].value : '');
 			uci.set('nf_deaf', 'main', 'repeat', '0');
 			uci.set('nf_deaf', 'main', 'delay', '0');
 			uci.set('nf_deaf', 'main', 'ttl', '0');
@@ -197,13 +241,13 @@ return view.extend({
 		o.default = 'both';
 
 		o = s.option(form.ListValue, 'payload_preset', _('Payload Dictionary'),
-			_('Suggested / Default: HTTP speedtest header snippet. Selecting a preset updates Payload unless set to Custom.'));
-		PAYLOAD_PRESETS.forEach(function (item) {
+			_('Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable directly in /etc/nf_deaf/payloads.list.'));
+		activePresets.forEach(function (item) {
 			o.value(item.id, item.label);
 		});
-		o.default = 'http_speedtest';
+		o.default = activePresets[0].id;
 		o.onchange = function (ev, section_id, value) {
-			const found = PAYLOAD_PRESETS.find(function (p) { return p.id === value; });
+			const found = activePresets.find(function (p) { return p.id === value; });
 			if (found && found.value !== null) {
 				const payloadOpt = s.getOption('payload');
 				if (payloadOpt) {
@@ -213,11 +257,11 @@ return view.extend({
 		};
 
 		o = s.option(form.Value, 'payload', _('Payload Buffer (/sys/kernel/debug/nf_deaf/buf)'),
-			_('Suggested / Default: HTTP speedtest header snippet. Keep within kernel module buffer limit.'));
-		o.default = 'GET / HTTP/1.1\\r\\nHost: www.speedtest.cn\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n';
+			_('Suggested / Default: First entry in /etc/nf_deaf/payloads.list. Keep within kernel module buffer limit.'));
+		o.default = activePresets[0].value !== null ? activePresets[0].value : '';
 		o.rmempty = true;
 		o.onchange = function (ev, section_id, value) {
-			const matched = PAYLOAD_PRESETS.find(function (p) { return p.value !== null && p.value === value; });
+			const matched = activePresets.find(function (p) { return p.value !== null && p.value === value; });
 			const presetOpt = s.getOption('payload_preset');
 			if (presetOpt) {
 				presetOpt.getUIElement(section_id).setValue(matched ? matched.id : 'custom');
