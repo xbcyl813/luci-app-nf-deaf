@@ -175,3 +175,24 @@ msgstr "破坏 TCP 校验和（wr_chksum）"
 
 msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
 msgstr "建议起步 / 默认值：不勾选（0）。建议作为单一变量单独测试。"
+
+msgid "Minimum Packet Length (min_len)"
+msgstr "最小包长阈值（min_len）"
+
+msgid "Suggested / Default: 120 (0 or empty disables length filter). Skips small/handshake packets."
+msgstr "建议起步 / 默认值：120（填 0 或留空表示不过滤包长）。用于跳过小包或握手阶段。"
+
+msgid "Trigger Once Per Connection (once_per_conn / ct mark)"
+msgstr "每连接仅触发一次（once_per_conn / ct mark）"
+
+msgid "Suggested / Default: Checked (1). Uses ct mark so each matching connection triggers once, reducing overhead."
+msgstr "建议起步 / 默认值：勾选（1）。通过 ct mark 让每条匹配连接仅触发一次，降低发包开销。"
+
+msgid "HTTP speedtest header snippet [Priority Preset]"
+msgstr "HTTP 测速头片段 [优先预设]"
+
+msgid "Suggested / Default: HTTP speedtest header snippet. Selecting a preset updates Payload unless set to Custom."
+msgstr "建议起步 / 默认值：HTTP 测速头片段。选择预设会自动更新载荷内容（选自定义除外）。"
+
+msgid "Suggested / Default: HTTP speedtest header snippet. Keep within kernel module buffer limit."
+msgstr "建议起步 / 默认值：HTTP 测速头片段。注意不要超过内核模块缓冲区上限。"
