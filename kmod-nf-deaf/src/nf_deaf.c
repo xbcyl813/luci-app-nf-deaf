@@ -62,7 +62,6 @@ struct nf_deaf_skb_cb {
 	struct net *net;
 	struct sock *sk;
 	int (*okfn)(struct net *, struct sock *, struct sk_buff *);
-	bool from_timer_queue;
 };
 #define NF_DEAF_SKB_CB(skb) ((struct nf_deaf_skb_cb *)(skb)->cb)
 
@@ -278,7 +277,6 @@ nf_deaf_enqueue_skb(struct sk_buff *skb, const struct nf_hook_state *state,
 	NF_DEAF_SKB_CB(skb)->net = state->net;
 	NF_DEAF_SKB_CB(skb)->sk = state->sk;
 	NF_DEAF_SKB_CB(skb)->okfn = state->okfn;
-	NF_DEAF_SKB_CB(skb)->from_timer_queue = true;
 	list_add_tail(&skb->list, list);
 	percpu_timer->size++;
 	return NF_STOLEN;
@@ -448,9 +446,6 @@ nf_deaf_postrouting_hook4(void *priv, struct sk_buff *skb,
 	struct tcphdr *th;
 	unsigned int tcphdrlen;
 
-	if (NF_DEAF_SKB_CB(skb)->from_timer_queue)
-		return NF_ACCEPT;
-
 	if (likely(!nf_deaf_parse_mark(skb->mark, &opts)))
 		return NF_ACCEPT;
 
@@ -490,9 +485,6 @@ nf_deaf_postrouting_hook6(void *priv, struct sk_buff *skb,
 	struct ipv6hdr *ip6h;
 	struct tcphdr *th;
 	unsigned int tcphdrlen;
-
-	if (NF_DEAF_SKB_CB(skb)->from_timer_queue)
-		return NF_ACCEPT;
 
 	if (likely(!nf_deaf_parse_mark(skb->mark, &opts)))
 		return NF_ACCEPT;
