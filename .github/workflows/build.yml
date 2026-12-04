@@ -1,89 +1,135 @@
-name: Build OpenWrt x86/64 Packages (IPK & APK)
+name: Build and Release NF-Deaf Packages
 
 on:
-  release:
-    types: [ published ]
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
+    inputs:
+      version:
+        description: '安装包版本号（例如 1.0.0，留空则使用 Makefile 默认值或 Tag 版本）'
+        required: false
+        type: string
+      release_tag:
+        description: '可选：指定 Release 标签名（如 v1.0.0），留空则使用触发的 Tag'
+        required: false
+        type: string
 
 permissions:
   contents: write
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    name: Build ${{ matrix.format }} (${{ matrix.sdk_ver }})
+    runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
       matrix:
         include:
           - sdk_ver: "23.05.5"
-            target_path: "x86/64"
-            target_dash: "x86-64"
-            gcc_ver: "12.3.0"
-            ext: "tar.xz"
             format: "ipk"
           - sdk_ver: "25.12.6"
-            target_path: "x86/64"
-            target_dash: "x86-64"
-            gcc_ver: "14.3.0"
-            ext: "tar.zst"
             format: "apk"
 
     steps:
-      - name: Checkout repository
+      - name: Checkout plugin code
         uses: actions/checkout@v4
+        with:
+          path: nf-deaf-src
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential ccache ecj fastjar file g++ gawk \
             gettext git libncurses5-dev libssl-dev libelf-dev python3 python3-setuptools \
-            python3-dev rsync swig unzip wget zlib1g-dev zstd xz-utils
+            python3-dev rsync swig unzip wget zlib1g-dev zstd xz-utils curl
 
-      - name: Download and extract OpenWrt SDK (${{ matrix.sdk_ver }} / ${{ matrix.format }})
+      - name: Cache OpenWrt SDK
+        id: cache-sdk
+        uses: actions/cache@v4
+        with:
+          path: sdk
+          key: openwrt-sdk-x86_64-v2-${{ matrix.sdk_ver }}
+
+      - name: Download and setup SDK (Skipped if cached)
+        if: steps.cache-sdk.outputs.cache-hit != 'true'
+        env:
+          VER: ${{ matrix.sdk_ver }}
         run: |
-          SDK_FILE="openwrt-sdk-${{ matrix.sdk_ver }}-${{ matrix.target_dash }}_gcc-${{ matrix.gcc_ver }}_musl.Linux-x86_64.${{ matrix.ext }}"
-          SDK_URL="https://downloads.openwrt.org/releases/${{ matrix.sdk_ver }}/targets/${{ matrix.target_path }}/${SDK_FILE}"
-          echo "Downloading: $SDK_URL"
-          wget -q "$SDK_URL" -O "$SDK_FILE"
+          HOST="downloads.openwrt.org"
+          PATH_DIR="releases/${VER}/targets/x86/64/"
+          SDK_URL="https://${HOST}/${PATH_DIR}"
+          SDK_FILE=$(curl -fsSL "$SDK_URL" | grep -oE "openwrt-sdk-${VER}-x86-64_gcc-[^\"']+\.tar\.(xz|zst)" | head -n 1)
+          test -n "$SDK_FILE"
+          echo "Downloading ${SDK_URL}${SDK_FILE}..."
+          wget -q "${SDK_URL}${SDK_FILE}"
+          mkdir -p sdk
+          tar -xf "$SDK_FILE" -C sdk --strip-components=1
+          rm -f "$SDK_FILE"
+          cd sdk
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
 
-          mkdir -p "sdk-${{ matrix.format }}"
-          if [ "${{ matrix.ext }}" = "tar.zst" ]; then
-            zstd -dc "$SDK_FILE" | tar -xf - -C "sdk-${{ matrix.format }}" --strip-components=1
-          else
-            tar -xf "$SDK_FILE" -C "sdk-${{ matrix.format }}" --strip-components=1
+      - name: Set package version and compile
+        env:
+          INPUT_VER: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          rm -rf sdk/package/kmod-nf-deaf sdk/package/luci-app-nf-deaf
+          cp -r nf-deaf-src/kmod-nf-deaf sdk/package/
+          cp -r nf-deaf-src/luci-app-nf-deaf sdk/package/
+
+          TARGET_VER="$INPUT_VER"
+          if [ -z "$TARGET_VER" ] && [ "$REF_TYPE" = "tag" ]; then
+            TARGET_VER="${REF_NAME#v}"
           fi
 
-      - name: Prepare feeds and copy plugin packages
-        run: |
-          cd "sdk-${{ matrix.format }}"
-          cp -r "${{ github.workspace }}/kmod-nf-deaf" package/
-          cp -r "${{ github.workspace }}/luci-app-nf-deaf" package/
-          ./scripts/feeds update luci base
-          ./scripts/feeds install -a -p luci
+          if [ -n "$TARGET_VER" ]; then
+            echo "Setting PKG_VERSION to $TARGET_VER"
+            sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${TARGET_VER}/g" sdk/package/kmod-nf-deaf/Makefile
+            sed -i "s/^PKG_VERSION:=.*/PKG_VERSION:=${TARGET_VER}/g" sdk/package/luci-app-nf-deaf/Makefile
+          fi
 
-      - name: Compile kmod-nf-deaf and luci-app-nf-deaf (${{ matrix.format }})
-        run: |
-          cd "sdk-${{ matrix.format }}"
+          cd sdk
+          rm -rf bin/packages/ build_dir/target-*/kmod-nf-deaf build_dir/target-*/luci-app-nf-deaf
           make defconfig
           make package/kmod-nf-deaf/compile V=s
           make package/luci-app-nf-deaf/compile V=s
 
-      - name: Collect ${{ matrix.format }} packages
+      - name: Collect built packages
+        env:
+          SDK_VER: ${{ matrix.sdk_ver }}
+          FMT: ${{ matrix.format }}
         run: |
-          mkdir -p "artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}"
-          find "sdk-${{ matrix.format }}/bin" -type f \( -name "*nf-deaf*.ipk" -o -name "*nf-deaf*.apk" \) \
-            -exec cp {} "artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/" \;
-          ls -lh "artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/"
+          mkdir -p release_files
+          while IFS= read -r -d '' pkg; do
+            base=$(basename "$pkg")
+            ext="${base##*.}"
+            stem="${base%.*}"
+            cp "$pkg" "release_files/${stem}_ow${SDK_VER}_x86_64.${ext}"
+          done < <(find sdk/bin/ -type f \( -name "*nf-deaf*.ipk" -o -name "*nf-deaf*.apk" \) -print0)
+          ls -lh release_files/
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: nf-deaf-x86_64-${{ matrix.sdk_ver }}-${{ matrix.format }}
-          path: artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/*
-          if-no-files-found: warn
+          name: packages-${{ matrix.format }}-${{ matrix.sdk_ver }}
+          path: release_files/*
 
-      - name: Attach packages to GitHub Release
-        if: github.event_name == 'release'
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.release_tag != ''
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: all_packages
+          merge-multiple: true
+
+      - name: Upload to Release
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/*
+          tag_name: ${{ github.event.inputs.release_tag || github.ref_name }}
+          files: all_packages/*
