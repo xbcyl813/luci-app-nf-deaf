@@ -6,7 +6,8 @@
 			"file": {
 				"/proc/modules": [ "read" ],
 				"/bin/grep": [ "exec" ],
-				"/usr/sbin/nft": [ "exec" ]
+				"/usr/sbin/nft": [ "exec" ],
+				"/etc/nf_deaf/payloads.list": [ "read" ]
 			}
 		},
 		"write": {
