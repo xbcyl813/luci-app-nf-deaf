@@ -23,8 +23,8 @@ define Package/$(PKG_NAME)/install
 	$(INSTALL_CONF) ./root/etc/nf_deaf/payloads.list $(1)/etc/nf_deaf/payloads.list
 	$(INSTALL_DIR) $(1)/usr/libexec
 	$(INSTALL_BIN) ./root/usr/libexec/nf_deaf_apply.sh $(1)/usr/libexec/nf_deaf_apply.sh
-	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/nf-deaf
-	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/nf-deaf/overview.js $(1)/www/luci-static/resources/view/nf-deaf/overview.js
+	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/nf_deaf
+	$(INSTALL_DATA) ./htdocs/luci-static/resources/view/nf_deaf/overview.js $(1)/www/luci-static/resources/view/nf_deaf/overview.js
 	$(INSTALL_DIR) $(1)/usr/share/luci/menu.d
 	$(INSTALL_DATA) ./root/usr/share/luci/menu.d/luci-app-nf-deaf.json $(1)/usr/share/luci/menu.d/luci-app-nf-deaf.json
 	$(INSTALL_DIR) $(1)/usr/share/rpcd/acl.d
