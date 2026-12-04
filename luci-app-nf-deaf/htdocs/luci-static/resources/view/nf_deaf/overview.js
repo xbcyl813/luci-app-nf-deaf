@@ -11,51 +11,61 @@ const PAYLOAD_LIST_PATH = '/etc/nf_deaf/payloads.list';
 const FALLBACK_PRESETS = [
 	{
 		id: 'item_0',
-		label: _('HTTP speedtest header snippet [Priority Preset]'),
+		label: _('Speedtest CN HTTP header snippet [Default for dea_fork]'),
 		value: 'GET / HTTP/1.1\\r\\nHost: www.speedtest.cn\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n'
 	},
 	{
 		id: 'item_1',
-		label: _('Default FTP probe (USER ftpuser\\r\\n)'),
-		value: 'USER ftpuser\\r\\n'
+		label: _('Speedtest Cloudflare HTTP header snippet'),
+		value: 'GET /__down?bytes=100000 HTTP/1.1\\r\\nHost: speed.cloudflare.com\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n'
 	},
 	{
 		id: 'item_2',
+		label: _('Speedtest HTTP GET probe snippet'),
+		value: 'GET /speedtest/upload.php HTTP/1.1\\r\\nHost: speedtest.net\\r\\nUser-Agent: Mozilla/5.0\\r\\nConnection: close\\r\\n\\r\\n'
+	},
+	{
+		id: 'item_3',
+		label: _('FTP probe (USER ftpuser\\r\\n) [Default for deaf_v1]'),
+		value: 'USER ftpuser\\r\\n'
+	},
+	{
+		id: 'item_4',
 		label: _('Empty payload (Header-only baseline)'),
 		value: ''
 	},
 	{
-		id: 'item_3',
+		id: 'item_5',
 		label: _('Short ASCII string (PING\\r\\n)'),
 		value: 'PING\\r\\n'
 	},
 	{
-		id: 'item_4',
+		id: 'item_6',
 		label: _('HTTP/1.1 GET snippet'),
 		value: 'GET / HTTP/1.1\\r\\nHost: example.com\\r\\n\\r\\n'
 	},
 	{
-		id: 'item_5',
+		id: 'item_7',
 		label: _('HTTP/1.1 HEAD snippet'),
 		value: 'HEAD / HTTP/1.1\\r\\nConnection: close\\r\\n\\r\\n'
 	},
 	{
-		id: 'item_6',
+		id: 'item_8',
 		label: _('SSH banner snippet'),
 		value: 'SSH-2.0-OpenSSH_8.9\\r\\n'
 	},
 	{
-		id: 'item_7',
+		id: 'item_9',
 		label: _('SMTP EHLO snippet'),
 		value: 'EHLO localhost\\r\\n'
 	},
 	{
-		id: 'item_8',
+		id: 'item_10',
 		label: _('Short binary stub'),
 		value: '\\x16\\x03\\x01\\x00\\x05hello'
 	},
 	{
-		id: 'item_9',
+		id: 'item_11',
 		label: _('32-char alphanumeric sample'),
 		value: 'a8K3mP9xQ2vL7nR4tY6wZ1cB5jH8gF0d'
 	}
@@ -134,7 +144,7 @@ return view.extend({
 		m = new form.Map(
 			'nf_deaf',
 			_('NF-Deaf TCP Experiment Probe'),
-			_('Experimental TCP packet injection/delay/header probe on selected WAN interface outbound TCP traffic. Leave WAN interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected WAN interface.')
+			_('Experimental TCP packet injection/delay/header probe on selected interface outbound TCP traffic. Leave target interface empty to do nothing; leave TCP ports empty to match all outbound TCP ports on the selected interface.')
 		);
 
 		s = m.section(form.TypedSection, 'nf_deaf', _('Runtime Status'));
@@ -144,17 +154,17 @@ return view.extend({
 		o = s.option(form.DummyValue, '_status', _('Module & Firewall State'));
 		o.rawhtml = true;
 		o.cfgvalue = function () {
-		const modBadge = E('span', {
-			style: modStatus === 'loaded'
-				? 'color:#1e8e3e;font-weight:600;'
-				: 'color:#5f6368;font-weight:600;'
-		}, modStatus === 'loaded' ? _('Loaded') : _('Unloaded'));
+			const modBadge = E('span', {
+				style: modStatus === 'loaded'
+					? 'color:#1e8e3e;font-weight:600;'
+					: 'color:#5f6368;font-weight:600;'
+			}, modStatus === 'loaded' ? _('Loaded') : _('Unloaded'));
 
-		const tblBadge = E('span', {
-			style: nftOut !== 'no_table' && nftOut !== ''
-				? 'color:#1a73e8;font-weight:600;'
-				: 'color:#5f6368;font-weight:600;'
-		}, nftOut !== 'no_table' && nftOut !== '' ? _('Active (inet nf_deaf_tbl)') : _('Inactive'));
+			const tblBadge = E('span', {
+				style: nftOut !== 'no_table' && nftOut !== ''
+					? 'color:#1a73e8;font-weight:600;'
+					: 'color:#5f6368;font-weight:600;'
+			}, nftOut !== 'no_table' && nftOut !== '' ? _('Active (inet nf_deaf_tbl)') : _('Inactive'));
 
 			return E('div', { style: 'line-height:1.7;' }, [
 				E('div', {}, [ _('Kernel Module: '), modBadge ]),
@@ -173,25 +183,21 @@ return view.extend({
 		o.inputtitle = _('Apply Safe Baseline Defaults');
 		o.inputstyle = 'reset';
 		o.onclick = function () {
-			uci.set('nf_deaf', 'main', 'bitfield_mode', 'deaf_v1');
+			const defVal = activePresets[0] && activePresets[0].value !== null ? activePresets[0].value : '';
+			const defId = activePresets[0] ? activePresets[0].id : 'custom';
+			uci.set('nf_deaf', 'main', 'bitfield_mode', 'dea_fork');
 			uci.set('nf_deaf', 'main', 'min_len', '120');
 			uci.set('nf_deaf', 'main', 'once_per_conn', '1');
-			uci.set('nf_deaf', 'main', 'payload_preset', activePresets[0].id);
-			uci.set('nf_deaf', 'main', 'payload', activePresets[0].value !== null ? activePresets[0].value : '');
+			uci.set('nf_deaf', 'main', 'tcp_flags', 'all');
+			uci.set('nf_deaf', 'main', 'payload_preset', defId);
+			uci.set('nf_deaf', 'main', 'payload', defVal);
 			uci.set('nf_deaf', 'main', 'repeat', '0');
 			uci.set('nf_deaf', 'main', 'delay', '0');
 			uci.set('nf_deaf', 'main', 'ttl', '0');
 			uci.set('nf_deaf', 'main', 'wr_seq', '0');
 			uci.set('nf_deaf', 'main', 'wr_ackseq', '0');
 			uci.set('nf_deaf', 'main', 'wr_chksum', '0');
-			ui.addNotification(null, E('p', {}, _('Baseline defaults filled. Click Save & Apply to write changes.')), 'info');
-			return m.render().then(function (rendered) {
-				const container = document.querySelector('#maincontent');
-				if (container) {
-					container.innerHTML = '';
-					container.appendChild(rendered);
-				}
-			});
+			ui.addNotification(null, E('p', {}, _('Baseline defaults set in UCI. Click Save & Apply to apply.')), 'info');
 		};
 
 		o = s.option(form.Flag, 'enabled', _('Enable Plugin'),
@@ -200,13 +206,13 @@ return view.extend({
 		o.rmempty = false;
 
 		o = s.option(form.ListValue, 'bitfield_mode', _('Bitfield Working Mode'),
-			_('Suggested / Default: Original 0xdeaf mode (deaf_v1). Switch to 0xDEA fork mode only if using a 0xDEA kernel module.'));
-		o.value('deaf_v1', _('Original 0xdeaf mode (deaf_v1, TTL 0-31) [Default]'));
-		o.value('dea_fork', _('Fork 0xDEA mode (dea_fork, TTL 0-255)'));
-		o.default = 'deaf_v1';
+			_('Suggested / Default: Fork 0xDEA mode (dea_fork, TTL 0-255). Switch to deaf_v1 only for legacy 0xdeaf compatibility.'));
+		o.value('dea_fork', _('Fork 0xDEA mode (dea_fork, TTL 0-255) [Default]'));
+		o.value('deaf_v1', _('Original 0xdeaf mode (deaf_v1, TTL 0-31)'));
+		o.default = 'dea_fork';
 
-		o = s.option(form.MultiValue, 'target_ifaces', _('Target WAN Interfaces'),
-			_('Suggested / Default: Empty (Do not process). Select one or more WAN interfaces carrying outbound upstream TCP traffic.'));
+		o = s.option(form.MultiValue, 'target_ifaces', _('Target Interfaces'),
+			_('Suggested / Default: Empty (Do not process). Select target interfaces carrying outbound TCP traffic.'));
 		o.rmempty = true;
 		networks.forEach(function (net) {
 			const name = net.getName();
@@ -216,7 +222,7 @@ return view.extend({
 		});
 
 		o = s.option(form.Value, 'target_ports', _('Target TCP Ports'),
-			_('Suggested / Default: Empty (All TCP ports on selected WAN). Comma-separated ports, e.g. 443, 8443.'));
+			_('Suggested / Default: Empty (All TCP ports on selected interfaces). Comma-separated ports, e.g. 443, 8443.'));
 		o.placeholder = _('Leave empty for all TCP ports');
 		o.rmempty = true;
 
@@ -232,11 +238,11 @@ return view.extend({
 		o.rmempty = false;
 
 		o = s.option(form.ListValue, 'tcp_flags', _('TCP Flags Filter'),
-			_('Suggested / Default: SYN handshake only (syn).'));
-		o.value('syn', _('SYN handshake only (syn) [Default]'));
+			_('Suggested / Default: All TCP packets (all), paired with min_len to skip handshake packets. Use syn only for SYN-specific experiments.'));
+		o.value('all', _('All TCP packets (all) [Default]'));
 		o.value('psh', _('PSH payload packets (psh)'));
-		o.value('all', _('All TCP packets (all)'));
-		o.default = 'syn';
+		o.value('syn', _('SYN handshake only (syn)'));
+		o.default = 'all';
 
 		o = s.option(form.ListValue, 'hook_chains', _('Hook Chains'),
 			_('Suggested / Default: Both output and forward (both).'));
@@ -285,7 +291,7 @@ return view.extend({
 		o.default = '0';
 		o.rmempty = false;
 
-		o = s.option(form.Value, 'ttl', _('Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)'),
+		o = s.option(form.Value, 'ttl', _('Injected Packet TTL (0-255 in dea_fork, 0-31 in deaf_v1)'),
 			_('Suggested / Default: 0 (Inherit original TTL).'));
 		o.datatype = 'range(0,255)';
 		o.default = '0';
