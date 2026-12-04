@@ -1,27 +1,32 @@
-name: Build OpenWrt Packages
+name: Build OpenWrt x86/64 Packages (IPK & APK)
 
 on:
-  # 1. 在 GitHub 上创建并发布正式 Release 时触发
   release:
     types: [ published ]
-  # 2. 在 Actions 页面点击 "Run workflow" 手动触发
   workflow_dispatch:
-    inputs:
-      openwrt_version:
-        description: 'OpenWrt 版本号（如 23.05.5）'
-        required: true
-        default: '23.05.5'
-      target_arch:
-        description: '目标平台路径（如 x86_64 或 ramips_mt7621）'
-        required: true
-        default: 'x86_64'
 
 permissions:
-  contents: write  # 允许在 Release 触发时自动上传安装包到 Release 附件
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - sdk_ver: "23.05.5"
+            target_path: "x86/64"
+            target_dash: "x86-64"
+            gcc_ver: "12.3.0"
+            ext: "tar.xz"
+            format: "ipk"
+          - sdk_ver: "25.12.6"
+            target_path: "x86/64"
+            target_dash: "x86-64"
+            gcc_ver: "14.3.0"
+            ext: "tar.zst"
+            format: "apk"
 
     steps:
       - name: Checkout repository
@@ -32,49 +37,53 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential ccache ecj fastjar file g++ gawk \
             gettext git libncurses5-dev libssl-dev libelf-dev python3 python3-setuptools \
-            python3-dev rsync swig unzip wget zlib1g-dev zstd
+            python3-dev rsync swig unzip wget zlib1g-dev zstd xz-utils
 
-      - name: Download and extract OpenWrt SDK
+      - name: Download and extract OpenWrt SDK (${{ matrix.sdk_ver }} / ${{ matrix.format }})
         run: |
-          VER="${{ github.event.inputs.openwrt_version || '23.05.5' }}"
-          # 按需替换为对应 target 路径，例如 targets/x86/64 或 targets/ramips/mt7621
-          SDK_URL="https://downloads.openwrt.org/releases/${VER}/targets/x86/64/openwrt-sdk-${VER}-x86-64_gcc-12.3.0_musl.Linux-x86_64.tar.xz"
-          echo "Downloading from: $SDK_URL"
-          wget -q "$SDK_URL" -O openwrt-sdk.tar.xz
-          mkdir -p sdk
-          tar -xf openwrt-sdk.tar.xz -C sdk --strip-components=1
+          SDK_FILE="openwrt-sdk-${{ matrix.sdk_ver }}-${{ matrix.target_dash }}_gcc-${{ matrix.gcc_ver }}_musl.Linux-x86_64.${{ matrix.ext }}"
+          SDK_URL="https://downloads.openwrt.org/releases/${{ matrix.sdk_ver }}/targets/${{ matrix.target_path }}/${SDK_FILE}"
+          echo "Downloading: $SDK_URL"
+          wget -q "$SDK_URL" -O "$SDK_FILE"
+
+          mkdir -p "sdk-${{ matrix.format }}"
+          if [ "${{ matrix.ext }}" = "tar.zst" ]; then
+            zstd -dc "$SDK_FILE" | tar -xf - -C "sdk-${{ matrix.format }}" --strip-components=1
+          else
+            tar -xf "$SDK_FILE" -C "sdk-${{ matrix.format }}" --strip-components=1
+          fi
 
       - name: Prepare feeds and copy plugin packages
         run: |
-          cd sdk
+          cd "sdk-${{ matrix.format }}"
           cp -r "${{ github.workspace }}/kmod-nf-deaf" package/
           cp -r "${{ github.workspace }}/luci-app-nf-deaf" package/
           ./scripts/feeds update luci base
           ./scripts/feeds install -a -p luci
 
-      - name: Compile kmod-nf-deaf and luci-app-nf-deaf
+      - name: Compile kmod-nf-deaf and luci-app-nf-deaf (${{ matrix.format }})
         run: |
-          cd sdk
+          cd "sdk-${{ matrix.format }}"
           make defconfig
           make package/kmod-nf-deaf/compile V=s
           make package/luci-app-nf-deaf/compile V=s
 
-      - name: Collect built packages
+      - name: Collect ${{ matrix.format }} packages
         run: |
-          mkdir -p artifacts
-          find sdk/bin -type f \( -name "*nf-deaf*.ipk" -o -name "*nf-deaf*.apk" \) -exec cp {} artifacts/ \;
-          ls -lh artifacts/
+          mkdir -p "artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}"
+          find "sdk-${{ matrix.format }}/bin" -type f \( -name "*nf-deaf*.ipk" -o -name "*nf-deaf*.apk" \) \
+            -exec cp {} "artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/" \;
+          ls -lh "artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: openwrt-nf-deaf-packages
-          path: artifacts/
+          name: nf-deaf-x86_64-${{ matrix.sdk_ver }}-${{ matrix.format }}
+          path: artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/*
           if-no-files-found: warn
 
-      # 如果是发布 Release 触发的，自动将安装包附加到该 Release 页面
       - name: Attach packages to GitHub Release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: artifacts/*
+          files: artifacts/${{ matrix.sdk_ver }}-${{ matrix.format }}/*
