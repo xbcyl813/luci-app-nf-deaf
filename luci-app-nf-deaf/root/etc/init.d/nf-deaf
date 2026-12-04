@@ -4,7 +4,7 @@ START=95
 STOP=10
 USE_PROCD=1
 
-APPLY_SCRIPT="/usr/bin/nf_deaf_apply.sh"
+APPLY_SCRIPT="/usr/libexec/nf_deaf_apply.sh"
 
 start_service() {
 	[ -x "$APPLY_SCRIPT" ] && "$APPLY_SCRIPT" start
