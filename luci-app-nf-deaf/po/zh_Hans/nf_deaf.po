@@ -196,3 +196,18 @@ msgstr "建议起步 / 默认值：HTTP 测速头片段。选择预设会自动�
 
 msgid "Suggested / Default: HTTP speedtest header snippet. Keep within kernel module buffer limit."
 msgstr "建议起步 / 默认值：HTTP 测速头片段。注意不要超过内核模块缓冲区上限。"
+
+msgid "Bitfield Working Mode"
+msgstr "位域工作模式"
+
+msgid "Suggested / Default: Original 0xdeaf mode (deaf_v1). Switch to 0xDEA fork mode only if using a 0xDEA kernel module."
+msgstr "建议起步 / 默认值：原版 0xdeaf 模式（deaf_v1）。仅在加载 0xDEA 改版内核模块时切换到 dea_fork 模式。"
+
+msgid "Original 0xdeaf mode (deaf_v1, TTL 0-31) [Default]"
+msgstr "原版 0xdeaf 模式（deaf_v1，TTL 0-31）[默认]"
+
+msgid "Fork 0xDEA mode (dea_fork, TTL 0-255)"
+msgstr "Fork 0xDEA 模式（dea_fork，TTL 0-255）"
+
+msgid "Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)"
+msgstr "注入包 TTL（deaf_v1 为 0-31，dea_fork 为 0-255）"
