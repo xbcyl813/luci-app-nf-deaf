@@ -1,0 +1,14 @@
+{
+	"luci-app-nf-deaf": {
+		"description": "Grant UCI and module status access for luci-app-nf-deaf",
+		"read": {
+			"uci": [ "nf-deaf" ],
+			"file": {
+				"/sys/module/nf_deaf": [ "stat" ]
+			}
+		},
+		"write": {
+			"uci": [ "nf-deaf" ]
+		}
+	}
+}
