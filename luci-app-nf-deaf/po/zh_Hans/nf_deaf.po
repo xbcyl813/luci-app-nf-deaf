@@ -211,3 +211,12 @@ msgstr "Fork 0xDEA 模式（dea_fork，TTL 0-255）"
 
 msgid "Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)"
 msgstr "注入包 TTL（deaf_v1 为 0-31，dea_fork 为 0-255）"
+
+msgid "Preset #%d"
+msgstr "预设 #%d"
+
+msgid "Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable directly in /etc/nf_deaf/payloads.list."
+msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。可直接编辑 /etc/nf_deaf/payloads.list 维护字典。"
+
+msgid "Suggested / Default: First entry in /etc/nf_deaf/payloads.list. Keep within kernel module buffer limit."
+msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。注意不要超过内核模块缓冲区上限。"
