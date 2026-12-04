@@ -80,6 +80,11 @@ jobs:
           cp -r nf-deaf-src/kmod-nf-deaf sdk/package/
           cp -r nf-deaf-src/luci-app-nf-deaf sdk/package/
 
+          chmod -R u+rwX,go+rX sdk/package/kmod-nf-deaf sdk/package/luci-app-nf-deaf
+          chmod -v 0755 \
+            sdk/package/luci-app-nf-deaf/root/etc/init.d/nf-deaf \
+            sdk/package/luci-app-nf-deaf/root/usr/libexec/nf_deaf_apply.sh
+
           TARGET_VER="$INPUT_VER"
           if [ -z "$TARGET_VER" ] && [ "$REF_TYPE" = "tag" ]; then
             TARGET_VER="${REF_NAME#v}"
