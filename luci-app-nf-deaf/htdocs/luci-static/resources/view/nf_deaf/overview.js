@@ -144,12 +144,17 @@ return view.extend({
 		o = s.option(form.DummyValue, '_status', _('Module & Firewall State'));
 		o.rawhtml = true;
 		o.cfgvalue = function () {
-			const modBadge = modStatus === 'loaded'
-				? '<span style="color:#1e8e3e;font-weight:600;">' + _('Loaded') + '</span>'
-				: '<span style="color:#5f6368;font-weight:600;">' + _('Unloaded') + '</span>';
-			const tblBadge = nftOut !== 'no_table' && nftOut !== ''
-				? '<span style="color:#1a73e8;font-weight:600;">' + _('Active (inet nf_deaf_tbl)') + '</span>'
-				: '<span style="color:#5f6368;font-weight:600;">' + _('Inactive') + '</span>';
+		const modBadge = E('span', {
+			style: modStatus === 'loaded'
+				? 'color:#1e8e3e;font-weight:600;'
+				: 'color:#5f6368;font-weight:600;'
+		}, modStatus === 'loaded' ? _('Loaded') : _('Unloaded'));
+
+		const tblBadge = E('span', {
+			style: nftOut !== 'no_table' && nftOut !== ''
+				? 'color:#1a73e8;font-weight:600;'
+				: 'color:#5f6368;font-weight:600;'
+		}, nftOut !== 'no_table' && nftOut !== '' ? _('Active (inet nf_deaf_tbl)') : _('Inactive'));
 
 			return E('div', { style: 'line-height:1.7;' }, [
 				E('div', {}, [ _('Kernel Module: '), modBadge ]),
