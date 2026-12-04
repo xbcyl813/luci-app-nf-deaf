@@ -211,3 +211,12 @@ msgstr ""
 
 msgid "Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)"
 msgstr ""
+
+msgid "Preset #%d"
+msgstr ""
+
+msgid "Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable directly in /etc/nf_deaf/payloads.list."
+msgstr ""
+
+msgid "Suggested / Default: First entry in /etc/nf_deaf/payloads.list. Keep within kernel module buffer limit."
+msgstr ""
