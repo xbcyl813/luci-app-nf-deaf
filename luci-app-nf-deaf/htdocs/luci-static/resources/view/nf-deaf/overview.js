@@ -124,6 +124,7 @@ return view.extend({
 		o.inputtitle = _('Apply Safe Baseline Defaults');
 		o.inputstyle = 'reset';
 		o.onclick = function () {
+			uci.set('nf_deaf', 'main', 'bitfield_mode', 'deaf_v1');
 			uci.set('nf_deaf', 'main', 'min_len', '120');
 			uci.set('nf_deaf', 'main', 'once_per_conn', '1');
 			uci.set('nf_deaf', 'main', 'payload_preset', 'http_speedtest');
@@ -148,6 +149,12 @@ return view.extend({
 			_('Suggested / Default: Unchecked (0). Only enables rules when checked.'));
 		o.default = '0';
 		o.rmempty = false;
+
+		o = s.option(form.ListValue, 'bitfield_mode', _('Bitfield Working Mode'),
+			_('Suggested / Default: Original 0xdeaf mode (deaf_v1). Switch to 0xDEA fork mode only if using a 0xDEA kernel module.'));
+		o.value('deaf_v1', _('Original 0xdeaf mode (deaf_v1, TTL 0-31) [Default]'));
+		o.value('dea_fork', _('Fork 0xDEA mode (dea_fork, TTL 0-255)'));
+		o.default = 'deaf_v1';
 
 		o = s.option(form.MultiValue, 'target_ifaces', _('Target WAN Interfaces'),
 			_('Suggested / Default: Empty (Do not process). Select one or more WAN interfaces carrying outbound upstream TCP traffic.'));
@@ -229,9 +236,9 @@ return view.extend({
 		o.default = '0';
 		o.rmempty = false;
 
-		o = s.option(form.Value, 'ttl', _('Injected Packet TTL (0-31)'),
+		o = s.option(form.Value, 'ttl', _('Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)'),
 			_('Suggested / Default: 0 (Inherit original TTL).'));
-		o.datatype = 'range(0,31)';
+		o.datatype = 'range(0,255)';
 		o.default = '0';
 		o.rmempty = false;
 
