@@ -53,6 +53,18 @@ msgstr "启用插件"
 msgid "Suggested / Default: Unchecked (0). Only enables rules when checked."
 msgstr "建议起步 / 默认值：不勾选（0）。仅在勾选时下发规则。"
 
+msgid "Bitfield Working Mode"
+msgstr "位域工作模式"
+
+msgid "Suggested / Default: Original 0xdeaf mode (deaf_v1). Switch to 0xDEA fork mode only if using a 0xDEA kernel module."
+msgstr "建议起步 / 默认值：原版 0xdeaf 模式（deaf_v1）。仅在加载 0xDEA 改版内核模块时切换到 dea_fork 模式。"
+
+msgid "Original 0xdeaf mode (deaf_v1, TTL 0-31) [Default]"
+msgstr "原版 0xdeaf 模式（deaf_v1，TTL 0-31）[默认]"
+
+msgid "Fork 0xDEA mode (dea_fork, TTL 0-255)"
+msgstr "Fork 0xDEA 模式（dea_fork，TTL 0-255）"
+
 msgid "Target WAN Interfaces"
 msgstr "目标 WAN 接口"
 
@@ -67,6 +79,18 @@ msgstr "建议起步 / 默认值：留空（所选 WAN 接口全部 TCP 端口�
 
 msgid "Leave empty for all TCP ports"
 msgstr "留空则匹配所选 WAN 接口全部 TCP 端口"
+
+msgid "Minimum Packet Length (min_len)"
+msgstr "最小包长阈值（min_len）"
+
+msgid "Suggested / Default: 120 (0 or empty disables length filter). Skips small/handshake packets."
+msgstr "建议起步 / 默认值：120（填 0 或留空表示不过滤包长）。用于跳过小包或握手阶段。"
+
+msgid "Trigger Once Per Connection (once_per_conn / ct mark)"
+msgstr "每连接仅触发一次（once_per_conn / ct mark）"
+
+msgid "Suggested / Default: Checked (1). Uses ct mark so each matching connection triggers once, reducing overhead."
+msgstr "建议起步 / 默认值：勾选（1）。通过 ct mark 让每条匹配连接仅触发一次，降低发包开销。"
 
 msgid "TCP Flags Filter"
 msgstr "TCP 标志位过滤"
@@ -101,11 +125,14 @@ msgstr "仅转发流量（forward）"
 msgid "Payload Dictionary"
 msgstr "载荷预设字典"
 
-msgid "Suggested / Default: Default FTP probe (USER ftpuser\\r\\n). Selecting a preset updates Payload unless set to Custom."
-msgstr "建议起步 / 默认值：默认 FTP 探测串（USER ftpuser\\r\\n）。选择预设会自动更新载荷内容（选自定义除外）。"
+msgid "Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable directly in /etc/nf_deaf/payloads.list."
+msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。可直接编辑 /etc/nf_deaf/payloads.list 维护字典。"
 
-msgid "Default FTP probe (USER ftpuser\\r\\n) [Recommended Start]"
-msgstr "默认 FTP 探测串（USER ftpuser\\r\\n）[建议起步]"
+msgid "HTTP speedtest header snippet [Priority Preset]"
+msgstr "HTTP 测速头片段 [优先预设]"
+
+msgid "Default FTP probe (USER ftpuser\\r\\n)"
+msgstr "默认 FTP 探测串（USER ftpuser\\r\\n）"
 
 msgid "Empty payload (Header-only baseline)"
 msgstr "空载荷（仅包头基线）"
@@ -134,11 +161,14 @@ msgstr "32 位字母数字对照串"
 msgid "Custom payload"
 msgstr "自定义载荷"
 
+msgid "Preset #%d"
+msgstr "预设 #%d"
+
 msgid "Payload Buffer (/sys/kernel/debug/nf_deaf/buf)"
 msgstr "载荷缓冲区（/sys/kernel/debug/nf_deaf/buf）"
 
-msgid "Suggested / Default: USER ftpuser\\r\\n. Keep within kernel module buffer limit."
-msgstr "建议起步 / 默认值：USER ftpuser\\r\\n。注意不要超过内核模块缓冲区上限。"
+msgid "Suggested / Default: First entry in /etc/nf_deaf/payloads.list. Keep within kernel module buffer limit."
+msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。注意不要超过内核模块缓冲区上限。"
 
 msgid "Repeat Count (0-7)"
 msgstr "额外发包次数（0-7）"
@@ -152,8 +182,8 @@ msgstr "原包延迟 Tick 数（0-31）"
 msgid "Suggested / Default: 0 (Start at 0; small steps like 1-5 only if testing timing)."
 msgstr "建议起步 / 默认值：0（默认不延迟；测时序可从 1-5 小步尝试）。"
 
-msgid "Injected Packet TTL (0-31)"
-msgstr "注入包 TTL（0-31）"
+msgid "Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)"
+msgstr "注入包 TTL（deaf_v1 为 0-31，dea_fork 为 0-255）"
 
 msgid "Suggested / Default: 0 (Inherit original TTL)."
 msgstr "建议起步 / 默认值：0（继承原包 TTL）。"
@@ -175,48 +205,3 @@ msgstr "破坏 TCP 校验和（wr_chksum）"
 
 msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
 msgstr "建议起步 / 默认值：不勾选（0）。建议作为单一变量单独测试。"
-
-msgid "Minimum Packet Length (min_len)"
-msgstr "最小包长阈值（min_len）"
-
-msgid "Suggested / Default: 120 (0 or empty disables length filter). Skips small/handshake packets."
-msgstr "建议起步 / 默认值：120（填 0 或留空表示不过滤包长）。用于跳过小包或握手阶段。"
-
-msgid "Trigger Once Per Connection (once_per_conn / ct mark)"
-msgstr "每连接仅触发一次（once_per_conn / ct mark）"
-
-msgid "Suggested / Default: Checked (1). Uses ct mark so each matching connection triggers once, reducing overhead."
-msgstr "建议起步 / 默认值：勾选（1）。通过 ct mark 让每条匹配连接仅触发一次，降低发包开销。"
-
-msgid "HTTP speedtest header snippet [Priority Preset]"
-msgstr "HTTP 测速头片段 [优先预设]"
-
-msgid "Suggested / Default: HTTP speedtest header snippet. Selecting a preset updates Payload unless set to Custom."
-msgstr "建议起步 / 默认值：HTTP 测速头片段。选择预设会自动更新载荷内容（选自定义除外）。"
-
-msgid "Suggested / Default: HTTP speedtest header snippet. Keep within kernel module buffer limit."
-msgstr "建议起步 / 默认值：HTTP 测速头片段。注意不要超过内核模块缓冲区上限。"
-
-msgid "Bitfield Working Mode"
-msgstr "位域工作模式"
-
-msgid "Suggested / Default: Original 0xdeaf mode (deaf_v1). Switch to 0xDEA fork mode only if using a 0xDEA kernel module."
-msgstr "建议起步 / 默认值：原版 0xdeaf 模式（deaf_v1）。仅在加载 0xDEA 改版内核模块时切换到 dea_fork 模式。"
-
-msgid "Original 0xdeaf mode (deaf_v1, TTL 0-31) [Default]"
-msgstr "原版 0xdeaf 模式（deaf_v1，TTL 0-31）[默认]"
-
-msgid "Fork 0xDEA mode (dea_fork, TTL 0-255)"
-msgstr "Fork 0xDEA 模式（dea_fork，TTL 0-255）"
-
-msgid "Injected Packet TTL (0-31 in deaf_v1, 0-255 in dea_fork)"
-msgstr "注入包 TTL（deaf_v1 为 0-31，dea_fork 为 0-255）"
-
-msgid "Preset #%d"
-msgstr "预设 #%d"
-
-msgid "Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable directly in /etc/nf_deaf/payloads.list."
-msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。可直接编辑 /etc/nf_deaf/payloads.list 维护字典。"
-
-msgid "Suggested / Default: First entry in /etc/nf_deaf/payloads.list. Keep within kernel module buffer limit."
-msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。注意不要超过内核模块缓冲区上限。"
