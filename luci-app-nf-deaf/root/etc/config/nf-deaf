@@ -1,5 +1,6 @@
 config nf_deaf 'main'
 	option enabled '0'
+	option bitfield_mode 'deaf_v1'
 	option target_ifaces ''
 	option target_ports ''
 	option min_len '120'
