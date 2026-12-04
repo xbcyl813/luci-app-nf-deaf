@@ -1,0 +1,14 @@
+{
+	"admin/network/nf-deaf": {
+		"title": "NF-Deaf 设置",
+		"order": 90,
+		"action": {
+			"type": "view",
+			"path": "nf-deaf/config"
+		},
+		"depends": {
+			"acl": [ "luci-app-nf-deaf" ],
+			"uci": { "nf-deaf": true }
+		}
+	}
+}
