@@ -64,8 +64,14 @@ return view.extend({
 		return Promise.all([
 			uci.load('nf_deaf'),
 			network.getNetworks(),
-			fs.exec('/bin/sh', ['-c', 'grep -q "^nf_deaf " /proc/modules && echo "loaded" || echo "unloaded"']),
-			fs.exec('/bin/sh', ['-c', 'nft list table inet nf_deaf_tbl 2>/dev/null || echo "no_table"'])
+			fs.exec('/bin/grep', ['-q', '^nf_deaf ', '/proc/modules']).then(
+				function () { return { stdout: 'loaded' }; },
+				function () { return { stdout: 'unloaded' }; }
+			),
+			fs.exec('/usr/sbin/nft', ['list', 'table', 'inet', 'nf_deaf_tbl']).then(
+				function (res) { return { stdout: (res && res.stdout) || 'no_table' }; },
+				function () { return { stdout: 'no_table' }; }
+			)
 		]);
 	},
 
