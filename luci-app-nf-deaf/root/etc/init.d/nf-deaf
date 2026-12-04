@@ -1,105 +1,28 @@
 #!/bin/sh /etc/rc.common
 
-START=95
+START=99
 STOP=10
 USE_PROCD=1
 
-NFT_TABLE="nf_deaf_tbl"
-
-build_mark() {
-	local wr_ackseq="$1"
-	local wr_seq="$2"
-	local wr_chksum="$3"
-	local repeat="$4"
-	local delay="$5"
-	local ttl="$6"
-
-	local mark=$(( 0xdeaf << 16 ))
-
-	[ "$wr_ackseq" = "1" ] && mark=$(( mark | (1 << 15) ))
-	[ "$wr_seq" = "1" ]    && mark=$(( mark | (1 << 14) ))
-	[ "$wr_chksum" = "1" ] && mark=$(( mark | (1 << 13) ))
-
-	repeat=$(( repeat & 0x7 ))
-	delay=$(( delay & 0x1f ))
-	ttl=$(( ttl & 0x1f ))
-
-	mark=$(( mark | (repeat << 10) | (delay << 5) | ttl ))
-	printf "0x%08x" "$mark"
-}
-
-apply_rules() {
-	local enabled payload target_ports tcp_flags wr_ackseq wr_seq wr_chksum repeat delay ttl
-
-	config_load nf-deaf
-	config_get_bool enabled global enabled 0
-	config_get payload global payload 'USER ftpuser\r\n'
-	config_get target_ports global target_ports '80,443'
-	config_get tcp_flags global tcp_flags 'syn'
-	config_get_bool wr_ackseq global wr_ackseq 0
-	config_get_bool wr_seq global wr_seq 0
-	config_get_bool wr_chksum global wr_chksum 0
-	config_get repeat global repeat 0
-	config_get delay global delay 0
-	config_get ttl global ttl 0
-
-	nft delete table inet "$NFT_TABLE" 2>/dev/null
-
-	if [ "$enabled" != "1" ]; then
-		rmmod nf_deaf 2>/dev/null
-		return 0
-	fi
-
-	lsmod | grep -q "^nf_deaf" || insmod nf_deaf 2>/dev/null
-	mountpoint -q /sys/kernel/debug || mount -t debugfs none /sys/kernel/debug 2>/dev/null
-
-	if [ -w /sys/kernel/debug/nf_deaf/buf ]; then
-		printf "%b" "$payload" > /sys/kernel/debug/nf_deaf/buf
-	fi
-
-	local mark_hex
-	mark_hex=$(build_mark "$wr_ackseq" "$wr_seq" "$wr_chksum" "$repeat" "$delay" "$ttl")
-
-	local flag_expr=""
-	case "$tcp_flags" in
-		syn)
-			flag_expr="tcp flags syn / fin,syn,rst,ack"
-			;;
-		psh)
-			flag_expr="tcp flags psh / psh"
-			;;
-		all|*)
-			flag_expr=""
-			;;
-	esac
-
-	nft -f - <<-EOF
-		table inet $NFT_TABLE {
-			chain mangle_out {
-				type route hook output priority mangle - 5; policy accept;
-				tcp dport { $target_ports } $flag_expr meta mark set $mark_hex
-			}
-			chain mangle_fwd {
-				type filter hook forward priority mangle - 5; policy accept;
-				tcp dport { $target_ports } $flag_expr meta mark set $mark_hex
-			}
-		}
-	EOF
-}
+APPLY_SCRIPT="/usr/lib/libexec/nf_deaf_apply.sh"
 
 start_service() {
-	apply_rules
+	procd_open_instance
+	procd_set_param command /bin/sh "$APPLY_SCRIPT" start
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_close_instance
 }
 
 stop_service() {
-	nft delete table inet "$NFT_TABLE" 2>/dev/null
-	rmmod nf_deaf 2>/dev/null
-}
-
-service_triggers() {
-	procd_add_reload_trigger "nf-deaf"
+	/bin/sh "$APPLY_SCRIPT" stop
 }
 
 reload_service() {
-	apply_rules
+	/bin/sh "$APPLY_SCRIPT" reload
+}
+
+service_triggers() {
+	procd_add_reload_trigger "nf_deaf"
+	procd_add_reload_trigger "network"
 }
