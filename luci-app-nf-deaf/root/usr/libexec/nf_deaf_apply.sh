@@ -6,8 +6,8 @@
 
 NFT_TABLE="nf_deaf_tbl"
 DEBUGFS_DIR="/sys/kernel/debug/nf_deaf"
-CT_MARK_DONE="0x00000001"
-CT_MARK_MASK="0x00000001"
+CT_MARK_DONE="0x01000000"
+CT_MARK_MASK="0x01000000"
 
 IPV4_PRIVATE_SET="{ 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.18.0.0/15, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 240.0.0.0/4 }"
 IPV6_PRIVATE_SET="{ ::, ::1, ::ffff:0:0:0/96, 64:ff9b::/96, 100::/64, 2001::/32, 2001:20::/28, 2001:db8::/32, 2002::/16, fc00::/7, fe80::/10, ff00::/8 }"
@@ -75,8 +75,7 @@ write_debugfs_buf() {
 	}
 
 	if [ -w "$DEBUGFS_DIR/buf" ]; then
-		decoded_payload=$(printf "%b" "$payload_v" 2>/dev/null || printf "%s" "$payload_v")
-		printf "%s" "$decoded_payload" | dd of="$DEBUGFS_DIR/buf" bs=2048 count=1 conv=notrunc >/dev/null 2>&1 || {
+			printf "%b" "$payload_v" 2>/dev/null | dd of="$DEBUGFS_DIR/buf" bs=2048 count=1 >/dev/null 2>&1 || {
 			log_msg "Failed writing payload to $DEBUGFS_DIR/buf"
 			return 1
 		}
