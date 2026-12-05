@@ -11,7 +11,10 @@
 			}
 		},
 		"write": {
-			"uci": [ "nf_deaf" ]
+			"uci": [ "nf_deaf" ],
+			"file": {
+				"/etc/nf_deaf/payloads.list": [ "write" ]
+			}
 		}
 	}
 }
