@@ -1,7 +1,20 @@
 # Format: Label|Payload_String (lines starting with # and blank lines are ignored)
-Speedtest CN HTTP header snippet [Default for dea_fork]|GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
+
+# === 运营商与主流测速白名单 ===
+天翼云盘 (cloud.189.cn)|GET / HTTP/1.1\r\nHost: cloud.189.cn\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+湖北电信测速 (speedtest.hb.189.cn)|GET / HTTP/1.1\r\nHost: speedtest.hb.189.cn\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+测速网 (www.speedtest.cn)|GET / HTTP/1.1\r\nHost: www.speedtest.cn\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+Speedtest 全球测速 (www.speedtest.net)|GET / HTTP/1.1\r\nHost: www.speedtest.net\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+
+# === 主流网盘与大厂白名单 ===
+百度 (baidu.com)|GET / HTTP/1.1\r\nHost: baidu.com\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+阿里云盘旧域名 (aliyundrive.com)|GET / HTTP/1.1\r\nHost: aliyundrive.com\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+阿里云盘新域名 (alipan.com)|GET / HTTP/1.1\r\nHost: alipan.com\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+夸克网盘网页端 (pan.quark.cn)|GET / HTTP/1.1\r\nHost: pan.quark.cn\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+夸克网盘接口 (drive.quark.cn)|GET / HTTP/1.1\r\nHost: drive.quark.cn\r\nUser-Agent: Mozilla/5.0\r\nAccept: */*\r\nConnection: keep-alive\r\n\r\n
+
+# === 原有内置基准测试预设 ===
 Speedtest Cloudflare HTTP header snippet|GET /__down?bytes=100000 HTTP/1.1\r\nHost: speed.cloudflare.com\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
-Speedtest HTTP GET probe snippet|GET /speedtest/upload.php HTTP/1.1\r\nHost: speedtest.net\r\nUser-Agent: Mozilla/5.0\r\nConnection: close\r\n\r\n
 FTP probe (USER ftpuser\r\n) [Default for deaf_v1]|USER ftpuser\r\n
 Empty payload (Header-only baseline)|
 Short ASCII string (PING\r\n)|PING\r\n
