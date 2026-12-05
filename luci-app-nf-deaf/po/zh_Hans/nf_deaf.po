@@ -1,12 +1,60 @@
 msgid ""
 msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
+"Project-Id-Version: luci-app-nf-deaf\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Speedtest CN HTTP header snippet [Default for dea_fork]"
+msgstr "测速网 HTTP 报文头预设 [dea_fork 默认]"
+
+msgid "Speedtest Cloudflare HTTP header snippet"
+msgstr "Cloudflare 测速 HTTP 报文头预设"
+
+msgid "Speedtest HTTP GET probe snippet"
+msgstr "Speedtest HTTP GET 探测预设"
+
+msgid "FTP probe (USER ftpuser\\r\\n) [Default for deaf_v1]"
+msgstr "FTP 探测载荷 (USER ftpuser\\r\\n) [deaf_v1 默认]"
+
+msgid "Empty payload (Header-only baseline)"
+msgstr "空载荷 (仅 TCP 头部基准测试)"
+
+msgid "Short ASCII string (PING\\r\\n)"
+msgstr "短 ASCII 字符串 (PING\\r\\n)"
+
+msgid "HTTP/1.1 GET snippet"
+msgstr "HTTP/1.1 GET 报文片段"
+
+msgid "HTTP/1.1 HEAD snippet"
+msgstr "HTTP/1.1 HEAD 报文片段"
+
+msgid "SSH banner snippet"
+msgstr "SSH 协议标识片段"
+
+msgid "SMTP EHLO snippet"
+msgstr "SMTP EHLO 握手片段"
+
+msgid "Short binary stub"
+msgstr "短二进制 TLS 头部存根"
+
+msgid "32-char alphanumeric sample"
+msgstr "32 位字母数字随机样例"
+
+msgid "Preset #%d"
+msgstr "预设 #%d"
+
+msgid "Custom payload"
+msgstr "自定义载荷"
 
 msgid "NF-Deaf TCP Experiment Probe"
-msgstr "NF-Deaf TCP 实验探针"
+msgstr "NF-Deaf TCP 报文注入与延迟探测"
 
 msgid "Experimental TCP packet injection/delay/header probe on selected interface outbound TCP traffic. Leave target interface empty to do nothing; leave excluded ports empty to exclude no ports."
-msgstr "针对选定接口出站 TCP 流量的实验性发包注入/延迟/包头扰动探针。目标接口留空时不处理；需排除的端口留空时不额外排除端口。"
+msgstr "针对选定接口出站 TCP 流量的实验性数据包注入、延迟与报文头伪装工具。目标接口留空则不生效；排除端口留空则不排除任何端口。"
 
 msgid "Runtime Status"
 msgstr "运行状态"
@@ -21,208 +69,235 @@ msgid "Unloaded"
 msgstr "未加载"
 
 msgid "Active (inet nf_deaf_tbl)"
-msgstr "已生效（inet nf_deaf_tbl）"
+msgstr "已激活 (inet nf_deaf_tbl)"
 
 msgid "Inactive"
-msgstr "未生效"
+msgstr "未激活"
 
 msgid "Kernel Module: "
 msgstr "内核模块："
 
 msgid "nftables Table: "
-msgstr "nftables 表："
+msgstr "nftables 规则表："
 
 msgid "No active nf_deaf_tbl rules."
-msgstr "当前没有生效的 nf_deaf_tbl 规则。"
+msgstr "当前无激活的 nf_deaf_tbl 规则。"
 
 msgid "Matching & Packet Parameters"
-msgstr "匹配条件与发包参数"
+msgstr "流量匹配与发包参数"
 
 msgid "Reset Parameters to Baseline"
-msgstr "恢复安全基线参数"
+msgstr "重置为基准参数"
 
 msgid "Apply Safe Baseline Defaults"
-msgstr "回填安全基线默认值"
+msgstr "恢复安全基准默认值"
 
 msgid "Baseline defaults set in UCI. Click Save & Apply to apply."
-msgstr "已写入安全基线默认值到 UCI，请点击“保存并应用”生效。"
+msgstr "已将安全基准默认值写入 UCI，请点击“保存并应用”使其生效。"
 
 msgid "Enable Plugin"
 msgstr "启用插件"
 
-msgid "Suggested / Default: Unchecked (0). Only enables rules when checked."
-msgstr "建议起步 / 默认值：不勾选（0）。仅在勾选时下发规则。"
-
 msgid "Suggested / Default: Unchecked (0). Only enables rules when checked. When enabled, at least one of Flip SEQ High Bit, Flip ACK_SEQ High Bit, or Corrupt TCP Checksum must be checked."
-msgstr "建议起步 / 默认值：不勾选（0）。仅在勾选时下发规则；启用插件时，“翻转 SEQ 最高位”、“翻转 ACK_SEQ 最高位”、“破坏 TCP 校验和”至少需勾选一项。"
+msgstr "建议 / 默认：未勾选 (0)。仅在勾选时启用规则。启用时，必须至少勾选“翻转 SEQ 最高位”、“翻转 ACK_SEQ 最高位”或“破坏 TCP 校验和”中的一项。"
 
 msgid "Bitfield Working Mode"
 msgstr "位域工作模式"
 
 msgid "Suggested / Default: Fork 0xDEA mode (dea_fork, TTL 0-255). Switch to deaf_v1 only for legacy 0xdeaf compatibility."
-msgstr "建议起步 / 默认值：Fork 0xDEA 模式（dea_fork，TTL 0-255）。仅在需要兼容老版 0xdeaf 标记时切换到 deaf_v1。"
+msgstr "建议 / 默认：Fork 0xDEA 模式 (dea_fork，TTL 范围 0-255)。仅在需要兼容旧版 0xdeaf 标记时切换至 deaf_v1。"
 
 msgid "Fork 0xDEA mode (dea_fork, TTL 0-255) [Default]"
-msgstr "Fork 0xDEA 模式（dea_fork，TTL 0-255）[默认]"
+msgstr "Fork 0xDEA 模式 (dea_fork, TTL 0-255) [默认]"
 
 msgid "Original 0xdeaf mode (deaf_v1, TTL 0-31)"
-msgstr "原版 0xdeaf 模式（deaf_v1，TTL 0-31）"
+msgstr "原版 0xdeaf 模式 (deaf_v1, TTL 0-31)"
 
 msgid "Target Interfaces"
-msgstr "目标接口"
+msgstr "目标网络接口"
 
 msgid "Suggested / Default: Empty (Do not process). Select target interfaces carrying outbound TCP traffic."
-msgstr "建议起步 / 默认值：留空（不处理）。请选择承载出站 TCP 流量的目标接口。"
+msgstr "建议 / 默认：空（不处理任何流量）。请选择承载出站 TCP 流量的外网接口（如 wan）。"
 
 msgid "Excluded TCP Ports"
-msgstr "需排除的端口"
+msgstr "排除的 TCP 端口"
 
 msgid "Suggested / Default: 80, 443, 22 (Leave empty to exclude no ports). Comma-separated TCP destination ports to skip, protecting management services."
-msgstr "建议起步 / 默认值：80, 443, 22（留空表示不额外排除端口）。多个目的 TCP 端口用逗号分隔，跳过这些端口以保护管理服务。"
+msgstr "建议 / 默认：80, 443, 22（留空则不排除任何端口）。以逗号分隔要跳过的目标 TCP 端口，用于保护管理服务与常规网页访问。"
 
 msgid "e.g. 80, 443, 22"
-msgstr "例如 80, 443, 22"
+msgstr "例如：80, 443, 22"
 
 msgid "Skip Private / LAN Addresses"
-msgstr "跳过内网地址"
+msgstr "跳过私有 / 局域网地址"
 
 msgid "Suggested / Default: Checked (1). Skips RFC1918/CGNAT/link-local/multicast and IPv6 private/ULA/link-local destinations to avoid disrupting LAN/local traffic."
-msgstr "建议起步 / 默认值：勾选（1）。跳过常见 IPv4/IPv6 内网、回环、链路本地与组播地址，避免影响局域网或本机通信。"
+msgstr "建议 / 默认：勾选 (1)。跳过内网私有 IP、运营商保留段及组播地址，避免干扰局域网内部通信。"
 
 msgid "Minimum Packet Length (min_len)"
-msgstr "最小包长阈值（min_len）"
+msgstr "最小触发数据包长度 (min_len)"
 
 msgid "Suggested / Default: 120 (0 or empty disables length filter). Skips small/handshake packets."
-msgstr "建议起步 / 默认值：120（填 0 或留空表示不过滤包长）。用于跳过小包或握手阶段。"
+msgstr "建议 / 默认：120（填 0 或留空禁用长度过滤）。用于跳过三次握手等控制小包，仅在发送应用层数据时触发。"
 
 msgid "Trigger Once Per Connection (once_per_conn / ct mark)"
-msgstr "每连接仅触发一次（once_per_conn / ct mark）"
+msgstr "每条连接仅触发一次 (once_per_conn / ct mark)"
 
 msgid "Suggested / Default: Checked (1). Uses ct mark so each matching connection triggers once, reducing overhead."
-msgstr "建议起步 / 默认值：勾选（1）。通过 ct mark 让每条匹配连接仅触发一次，降低发包开销。"
+msgstr "建议 / 默认：勾选 (1)。利用连接跟踪标记确保每条匹配的连接仅触发一次诱饵发送，大幅降低系统开销。"
 
 msgid "TCP Flags Filter"
 msgstr "TCP 标志位过滤"
 
 msgid "Suggested / Default: All TCP packets (all), paired with min_len to skip handshake packets. Use syn only for SYN-specific experiments."
-msgstr "建议起步 / 默认值：全部 TCP 报文（all），配合 min_len 跳过握手包；仅在专门测试 SYN 建连阶段时选择 syn。"
+msgstr "建议 / 默认：所有 TCP 包 (all)，配合最小长度过滤即可跳过握手包。仅在特定 SYN 实验时选择 syn。"
 
 msgid "All TCP packets (all) [Default]"
-msgstr "全部 TCP 报文（all）[默认]"
+msgstr "所有 TCP 数据包 (all) [默认]"
 
 msgid "PSH payload packets (psh)"
-msgstr "PSH 载荷报文（psh）"
+msgstr "仅带 PSH 载荷的数据包 (psh)"
 
 msgid "SYN handshake only (syn)"
-msgstr "仅 SYN 握手包（syn）"
+msgstr "仅 SYN 握手包 (syn)"
 
 msgid "Hook Chains"
-msgstr "作用链"
+msgstr "挂载钩子链"
 
 msgid "Suggested / Default: Both output and forward (both)."
-msgstr "建议起步 / 默认值：同时包含 output 与 forward（both）。"
+msgstr "建议 / 默认：同时挂载 output 与 forward 链 (both)。"
 
 msgid "Both output & forward (both) [Default]"
-msgstr "本机输出与转发均包含（both）[默认]"
+msgstr "本机出站与转发流量 (both) [默认]"
 
 msgid "Local output only (output)"
-msgstr "仅本机输出（output）"
+msgstr "仅路由器本机出站流量 (output)"
 
 msgid "Forwarded traffic only (forward)"
-msgstr "仅转发流量（forward）"
+msgstr "仅局域网设备转发流量 (forward)"
 
 msgid "Payload Dictionary"
-msgstr "载荷预设字典"
+msgstr "载荷字典预设"
 
-msgid "Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable directly in /etc/nf_deaf/payloads.list."
-msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。可直接编辑 /etc/nf_deaf/payloads.list 维护字典。"
-
-msgid "Speedtest CN HTTP header snippet [Default for dea_fork]"
-msgstr "国内测速 HTTP 请求头片段 [dea_fork 默认]"
-
-msgid "Speedtest Cloudflare HTTP header snippet"
-msgstr "Cloudflare 测速 HTTP 请求头片段"
-
-msgid "Speedtest HTTP GET probe snippet"
-msgstr "测速 HTTP GET 探测片段"
-
-msgid "FTP probe (USER ftpuser\\r\\n) [Default for deaf_v1]"
-msgstr "FTP 探测串（USER ftpuser\\r\\n）[deaf_v1 默认]"
-
-msgid "Empty payload (Header-only baseline)"
-msgstr "空载荷（仅包头基线）"
-
-msgid "Short ASCII string (PING\\r\\n)"
-msgstr "简短 ASCII 字符串（PING\\r\\n）"
-
-msgid "HTTP/1.1 GET snippet"
-msgstr "HTTP/1.1 GET 请求片段"
-
-msgid "HTTP/1.1 HEAD snippet"
-msgstr "HTTP/1.1 HEAD 请求片段"
-
-msgid "SSH banner snippet"
-msgstr "SSH Banner 片段"
-
-msgid "SMTP EHLO snippet"
-msgstr "SMTP EHLO 片段"
-
-msgid "Short binary stub"
-msgstr "简短二进制占位串"
-
-msgid "32-char alphanumeric sample"
-msgstr "32 位字母数字对照串"
-
-msgid "Custom payload"
-msgstr "自定义载荷"
-
-msgid "Preset #%d"
-msgstr "预设 #%d"
+msgid "Suggested / Default: First entry from /etc/nf_deaf/payloads.list. Editable in the Whitelist Payload Manager below."
+msgstr "建议 / 默认：读取 /etc/nf_deaf/payloads.list 的第一项，可在下方“白名单字典维护”中编辑。"
 
 msgid "Payload Buffer (/sys/kernel/debug/nf_deaf/buf)"
-msgstr "载荷缓冲区（/sys/kernel/debug/nf_deaf/buf）"
+msgstr "载荷缓冲区 (/sys/kernel/debug/nf_deaf/buf)"
 
 msgid "Suggested / Default: First entry in /etc/nf_deaf/payloads.list. Keep within kernel module buffer limit."
-msgstr "建议起步 / 默认值：/etc/nf_deaf/payloads.list 第一条。注意不要超过内核模块缓冲区上限。"
+msgstr "建议 / 默认：与 /etc/nf_deaf/payloads.list 首项一致，长度请控制在内核模块缓冲区限制（2048 字节）以内。"
 
 msgid "Repeat Count (0-7)"
-msgstr "额外发包次数（0-7）"
+msgstr "额外重复发包次数 (0-7)"
 
 msgid "Suggested / Default: 0 (Start probe at 0 or 1; avoid high values to limit jitter/retransmits)."
-msgstr "建议起步 / 默认值：0（试探建议从 0 或 1 开始，避免过大引发抖动或重传）。"
+msgstr "建议 / 默认：0（建议从 0 或 1 开始测试；避免设置过高导致网络抖动或重传）。"
 
 msgid "Original Packet Delay Ticks (0-31)"
-msgstr "原包延迟 Tick 数（0-31）"
+msgstr "原始数据包延迟滴答数 (0-31)"
 
 msgid "Suggested / Default: 0 (Start at 0; small steps like 1-5 only if testing timing)."
-msgstr "建议起步 / 默认值：0（默认不延迟；测时序可从 1-5 小步尝试）。"
+msgstr "建议 / 默认：0（设为 1-2 可确保诱饵包抢先到达网关；除非测试时序否则避免设过高）。"
 
 msgid "Injected Packet TTL (0-255 in dea_fork, 0-31 in deaf_v1)"
-msgstr "注入包 TTL（dea_fork 为 0-255，deaf_v1 为 0-31）"
+msgstr "诱饵包生存时间 TTL (dea_fork: 0-255, deaf_v1: 0-31)"
 
 msgid "Suggested / Default: 0 (Inherit original TTL)."
-msgstr "建议起步 / 默认值：0（继承原包 TTL）。"
+msgstr "建议 / 默认：0（继承原始数据包 TTL；若需半路丢弃可设为 8-12）。"
 
 msgid "Flip SEQ High Bit (wr_seq)"
-msgstr "翻转 SEQ 最高位（wr_seq）"
-
-msgid "Suggested / Default: Unchecked (0). Test as a single variable only."
-msgstr "建议起步 / 默认值：不勾选（0）。建议作为单一变量单独测试。"
+msgstr "翻转 SEQ 序列号最高位 (wr_seq)"
 
 msgid "Flips the high bit of the injected TCP sequence number so out-of-window packets are discarded by the peer stack rather than corrupting normal upload streams. At least one of SEQ flip, ACK_SEQ flip, or checksum corruption is required when enabled."
-msgstr "翻转注入 TCP 报文的序列号最高位，使超出接收窗口的报文被对端协议栈丢弃，避免污染正常上传数据流。启用插件时，该项、翻转 ACK_SEQ 最高位或破坏 TCP 校验和至少需开启一项。"
+msgstr "翻转诱饵包 TCP 序列号的最高位，使对端服务器因序列号超出接收窗口而直接丢弃，避免污染正常上传流。启用插件时，必须至少勾选三项隔离手段之一。"
 
 msgid "Flip ACK_SEQ High Bit (wr_ackseq)"
-msgstr "翻转 ACK_SEQ 最高位（wr_ackseq）"
+msgstr "翻转 ACK_SEQ 确认号最高位 (wr_ackseq)"
 
 msgid "Flips the high bit of the injected TCP acknowledgment number so injected packets do not advance normal connection state or disrupt active uploads. At least one of SEQ flip, ACK_SEQ flip, or checksum corruption is required when enabled."
-msgstr "翻转注入 TCP 报文的确认号最高位，避免伪装包推进正常连接状态或干扰活跃上传。启用插件时，该项、翻转 SEQ 最高位或破坏 TCP 校验和至少需开启一项。"
+msgstr "翻转诱饵包 TCP 确认号的最高位，防止诱饵包干扰对端连接状态或破坏正常上传。启用插件时，必须至少勾选三项隔离手段之一。"
 
 msgid "Corrupt TCP Checksum (wr_chksum)"
-msgstr "破坏 TCP 校验和（wr_chksum）"
+msgstr "破坏 TCP 校验和 (wr_chksum)"
 
 msgid "Intentionally corrupts the TCP checksum on injected packets so path middleboxes or the peer stack drop invalid packets and protect normal upload traffic. At least one of SEQ flip, ACK_SEQ flip, or checksum corruption is required when enabled."
-msgstr "刻意破坏注入 TCP 报文的校验和，促使路径中间设备或对端协议栈直接丢弃无效报文，从而保护正常上行传输。启用插件时，该项、翻转 SEQ 最高位或破坏 TCP 校验和至少需开启一项。"
+msgstr "故意破坏诱饵包的 TCP 校验和，使目标服务器协议栈直接丢弃该无效包（而中间 DPI 仍可正常识别载荷），从而零干扰保护正常上传流量。启用插件时，必须至少勾选三项隔离手段之一。"
+
+msgid "Whitelist Payload Manager"
+msgstr "白名单字典维护"
+
+msgid "Domain Whitelist Rows"
+msgstr "域名白名单行列表"
+
+msgid "Quick Add & Dictionary Editor"
+msgstr "快捷添加与字典编辑"
+
+msgid "Domain, e.g. cloud.189.cn"
+msgstr "域名，例如 cloud.189.cn"
+
+msgid "Label (optional)"
+msgstr "备注名称（可选）"
+
+msgid "Please enter a valid domain name (e.g. cloud.189.cn)."
+msgstr "请输入有效的域名（例如 cloud.189.cn）。"
+
+msgid "Added HTTP whitelist for %s and selected it above. Remember to click Save & Apply."
+msgstr "已生成 %s 的 HTTP 白名单并在上方自动选中，请记得点击“保存并应用”。"
+
+msgid "Failed to write %s: %s"
+msgstr "写入 %s 失败：%s"
+
+msgid "Generate & Add HTTP Whitelist"
+msgstr "生成并添加 HTTP 白名单"
+
+msgid "Dictionary cannot be empty. Keep at least one valid entry (Label|Payload)."
+msgstr "字典内容不能为空，请至少保留一条有效规则（格式：名称|载荷）。"
+
+msgid "Saved whitelist dictionary to %s."
+msgstr "已保存白名单字典至 %s。"
+
+msgid "Failed to save %s: %s"
+msgstr "保存 %s 失败：%s"
+
+msgid "Save Dictionary File"
+msgstr "保存字典文件"
+
+msgid "Restored built-in presets to %s."
+msgstr "已恢复内置默认字典至 %s。"
+
+msgid "Failed to restore %s: %s"
+msgstr "恢复 %s 失败：%s"
+
+msgid "Restore Default Presets"
+msgstr "恢复默认预设"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Removed entry: %s"
+msgstr "已删除条目：%s"
+
+msgid "Domain / Host: %s | Payload: %s"
+msgstr "域名 / Host：%s | 载荷：%s"
+
+msgid "(empty)"
+msgstr "（空）"
+
+msgid "Enter a whitelist domain to add a standard HTTP/1.1 keep-alive probe row, or remove existing rows below."
+msgstr "输入白名单域名可添加一行标准 HTTP/1.1 keep-alive 探测载荷，也可在下方逐行删除。"
+
+msgid "Enter a whitelist domain to auto-generate a standard HTTP/1.1 keep-alive probe, or edit /etc/nf_deaf/payloads.list directly below (one \"Label|Payload\" per line)."
+msgstr "输入白名单域名可一键生成标准 HTTP/1.1 keep-alive 探测载荷，或在下方直接编辑 /etc/nf_deaf/payloads.list（每行一条“名称|载荷”）。"
 
 msgid "Cannot enable or apply settings: when Enable Plugin is checked, at least one of Flip SEQ High Bit (wr_seq), Flip ACK_SEQ High Bit (wr_ackseq), or Corrupt TCP Checksum (wr_chksum) must be enabled."
-msgstr "无法启用或应用设置：勾选“启用插件”时，必须至少开启“翻转 SEQ 最高位”、“翻转 ACK_SEQ 最高位”或“破坏 TCP 校验和”中的一项。"
+msgstr "无法启用或应用设置：勾选“启用插件”时，必须至少启用“翻转 SEQ 最高位 (wr_seq)”、“翻转 ACK_SEQ 最高位 (wr_ackseq)”或“破坏 TCP 校验和 (wr_chksum)”中的一项。"
+
+msgid "NF-Deaf Configuration"
+msgstr "NF-Deaf 配置"
+
+msgid "General & Parameters"
+msgstr "常规与参数设置"
+
+msgid "Whitelist Management"
+msgstr "白名单管理"
